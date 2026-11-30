@@ -1,0 +1,329 @@
+export type NavigationTab = 
+  | 'demo'
+  | 'bihar'
+  | 'summary'
+  | 'flood' 
+  | 'weather'
+  | 'volunteer'
+  | 'smartbin' 
+  | 'sos' 
+  | 'inclusive' 
+  | 'smartwatch' 
+  | 'nature'
+  | 'dpdp'
+  | 'architecture'
+  | 'implementation'
+  | 'schemes'
+  | 'seva'
+  | 'antimisuse'
+  | 'copyright'
+  | 'budget'
+  | 'offline_suite'
+  | 'farmer';
+
+export interface WeatherStationData {
+  regionId: 'adyar' | 'kosi';
+  regionName: string;
+  regionSubtext: string;
+  state: string;
+  lat: number;
+  lng: number;
+  currentTempC: number;
+  condition: string;
+  humidityPercent: number;
+  windSpeedKmh: number;
+  windDirection: string;
+  pressureHpa: number;
+  rainfallRateMmH: number;
+  accumulated24hMm: number;
+  forecast48hAccumulatedMm: number;
+  soilSaturationIndexPercent: number;
+  riverDischargeCusecs: number;
+  riverWarningMarkMeters: number;
+  currentWaterLevelMeters: number;
+  radarFeedStatus: 'LIVE_DOPPLER_ACTIVE' | 'NASA_GPM_SYNC' | 'NEPAL_WRD_ONLINE';
+  riskCategory: 'CRITICAL_SURGE' | 'ELEVATED_WATCH' | 'MONSOON_NORMAL';
+  precipitationForecastTimeline: {
+    hour: number;
+    timeLabel: string;
+    precipitationMm: number;
+    probabilityPercent: number;
+    condition: string;
+    surgeTrend: 'STABLE' | 'RISING' | 'CRITICAL_SPIKE' | 'RECEDING';
+  }[];
+  criticalBasinFactors: string[];
+  alertAdvisory: {
+    tamil: string;
+    hindi: string;
+    bhojpuri: string;
+    english: string;
+    maithili?: string;
+  };
+}
+
+export interface VoluntaryTask {
+  id: string;
+  region: 'adyar' | 'kosi' | 'all';
+  title: string;
+  titleRegional: string;
+  category: 'FLOOD_KIT_DISTRIBUTION' | 'PLASTIC_CLEANUP' | 'PATTA_VERIFICATION' | 'REINFORCEMENT' | 'EVACUATION' | 'PATROL' | 'LIVESTOCK';
+  urgency: 'IMMEDIATE' | 'HIGH' | 'MEDIUM';
+  locationName: string;
+  gpsCoords: { lat: number; lng: number };
+  targetVolunteers: number;
+  assignedVolunteersCount: number;
+  status: 'OPEN' | 'IN_PROGRESS' | 'COMPLETED';
+  rewardPoints: number;
+  stipendInr: number;
+  description: string;
+  requiredGear: string[];
+  assignedUsers?: string[];
+  coordinatorName: string;
+  coordinatorPhone: string;
+}
+
+export interface VolunteerLeaderboardEntry {
+  rank: number;
+  id: string;
+  name: string;
+  nameRegional: string;
+  region: 'Adyar, Chennai' | 'Supaul/Saharsa, Bihar';
+  tasksCompleted: number;
+  pointsEarned: number;
+  badge: string;
+  rewardsClaimed: string;
+  isCurrentUser?: boolean;
+}
+
+export interface VolunteerProfile {
+  id: string;
+  name: string;
+  phone: string;
+  region: 'adyar' | 'kosi';
+  aadhaarLast4: string;
+  skills: string[];
+  points: number;
+  tasksCompletedCount: number;
+  registeredDate: string;
+  digitalIdQr: string;
+  verificationBadge: 'DPDP_VERIFIED_GUARDIAN';
+}
+
+export interface FarmerPattaRecord {
+  pattaNumber: string;
+  surveyNumber: string;
+  subDivision: string;
+  ownerNameEnglish: string;
+  ownerNameTamil: string;
+  ownerNameHindi: string;
+  landClassification: 'NANJAI_WETLAND' | 'PUNJAI_DRYLAND';
+  totalAreaAcres: number;
+  taluk: string;
+  village: string;
+  district: string;
+  eservicesVerificationUrl: string;
+  eservicesFeeInr: number;
+  eservicesVerified: boolean;
+  aadhaarLinkedHash: string;
+  soilHealth: {
+    ph: number;
+    organicCarbonPercent: number;
+    nitrogenKgHa: number;
+    microplasticLevel: 'ZERO_DETECTED' | 'PROTECTED' | 'AT_RISK';
+    floodRisk48h: 'HIGH_ALERT' | 'SAFE_DRAINED';
+    lastTestedDate: string;
+  };
+  freeCompostTokensClaimedKg: number;
+  freeWatchIssued: boolean;
+  pmKisanActive: boolean;
+  cropType: string;
+}
+
+export interface AadhaarAuthSession {
+  aadhaarHash: string;
+  lastFourDigits: string;
+  verifiedVia: 'UIDAI_XML_QR_OFFLINE';
+  timestamp: string;
+  digilockerVerified: boolean;
+  faceBlinkVerified: boolean;
+  heartbeatVerified: boolean;
+  badge: 'BHARAT_FAMILY_ANNAL' | 'CITIZEN' | 'UZHAIPALAR';
+  consentGranted: boolean;
+}
+
+export interface BharatFamilyBenefit {
+  id: string;
+  title: string;
+  tamilTitle: string;
+  regularValue: string;
+  bharatFamilyValue: string;
+  status: 'ACTIVE' | 'VERIFIED' | 'DISBURSED';
+  fundingSource: string;
+}
+
+export interface AntiMisuseRecord {
+  id: string;
+  timestamp: string;
+  type: 'FAKE_SOS' | 'DUPLICATE_BOTTLE' | 'MULTI_WATCH_ATTEMPT' | 'UNAUTHORIZED_RESALE';
+  severity: 'WARNING' | 'PENALTY_10' | 'PENALTY_25' | 'BLOCKED_3D';
+  fineAmount: number;
+  fineFundTarget: 'POOR_PEOPLE_WELFARE_FUND';
+  aadhaarHashMasked: string;
+  tamilNotice: string;
+}
+
+export interface LostWatchRecord {
+  deviceSerial: string;
+  aadhaarHash: string;
+  lastKnownLat: number;
+  lastKnownLng: number;
+  lastPingTimestamp: string;
+  lockStatus: 'ONLINE_ACTIVE' | 'LOCKED_LOST_MODE' | 'BRICKED_TAMPER';
+  finderRewardInr: number;
+  ownerPhoneMasked: string;
+}
+
+export interface DailyConservationGoal {
+  id: string;
+  title: string;
+  tamilTitle: string;
+  description: string;
+  category: 'PLASTIC' | 'TRANSIT' | 'WATER' | 'ENERGY' | 'TREES';
+  completed: boolean;
+  carbonSavedKg: number;
+  rewardInr: number;
+  streakDays: number;
+  iconName: string;
+}
+
+export interface DPDPConsentSettings {
+  gpsTelemetryConsent: boolean;
+  cameraOpticalConsent: boolean;
+  emergencyVitalsConsent: boolean;
+  childProtectionConsent: boolean; // Section 9: Verifiable Parental Consent
+  satelliteMeshConsent: boolean;
+  zeroBehavioralProfiling: boolean;
+  dataLocalizationIndiaOnly: boolean;
+}
+
+export interface DPDPAuditEvent {
+  id: string;
+  timestamp: string;
+  category: 'CONSENT' | 'ENCRYPTION' | 'ACCESS' | 'ERASURE' | 'SECURITY';
+  action: string;
+  sectionReference: string;
+  hash: string;
+  status: 'VERIFIED' | 'REVOKED' | 'PURGED';
+}
+
+export interface CybersecurityMetrics {
+  encryptionStandard: 'AES-256-GCM' | 'CRYSTALS-Kyber Post-Quantum';
+  certInCompliance: 'CERT-In 6-Hour Ready (Strict Indian Mandate)';
+  zeroTrustPosture: 'Active · Mutual TLS 1.3 Strict';
+  dataFiduciary: 'Geo Bharat Environmental & Disaster Resilience Council';
+  dataProtectionOfficer: 'DPO: Adv. K. Ranganathan, CIPP/A · dpo@geobharat.gov.in';
+  grievanceRedressalWindow: '24 to 72 Hours Guaranteed';
+}
+
+export interface FloodZone {
+  id: string;
+  name: string;
+  tamilName: string;
+  riskLevel: 'HIGH' | 'MED' | 'LOW';
+  lat: number;
+  lng: number;
+  // NASA Earth Observation telemetry
+  gpmRainfall24h: number; // in mm (NASA GPM)
+  smapSoilMoisture: number; // in % saturation (NASA SMAP)
+  modisWaterIndex: number; // 0-1 scale water anomaly (NASA MODIS)
+  keyRiverBasin: string;
+  reservoirStatus: {
+    name: string;
+    capacityPercent: number;
+    outflowCusecs: number;
+    warningThreshold: string;
+  };
+  forecast48h: {
+    hour: number;
+    rainfallMm: number;
+    waterSurgeMeters: number;
+    riskTrend: 'RISING' | 'STABLE' | 'RECEDING';
+  }[];
+  criticalAreas: string[];
+  sheltersOpen: number;
+  earlyAlertActive: boolean;
+}
+
+export interface WasteScanResult {
+  id: string;
+  timestamp: string;
+  label: string;
+  category: 'Recyclable' | 'Organic' | 'Hazardous' | 'E-Waste';
+  confidence: number;
+  materialType: string;
+  carbonOffsetKg: number;
+  rewardInr: number;
+  razorpayPayoutId: string;
+  status: 'PROCESSED' | 'PENDING' | 'REJECTED';
+}
+
+export interface HospitalSOSData {
+  hospitalName: string;
+  distanceKm: number;
+  etaMinutes: number;
+  icuBedsAvailable: number;
+  totalIcuBeds: number;
+  bloodBank: {
+    type: string;
+    units: number;
+    status: 'ADEQUATE' | 'CRITICAL' | 'RESERVED';
+  }[];
+  emergencyHelpline: string;
+  doctorOnCall: {
+    name: string;
+    designation: string;
+    specialty: string;
+    available: boolean;
+    avatarUrl: string;
+  };
+}
+
+export interface LiveVitals {
+  heartRate: number; // BPM
+  spo2: number; // %
+  bloodPressure: string; // e.g. "120/80"
+  respiratoryRate: number; // breaths/min
+  bodyTemp: number; // °C
+  ecgStatus: 'Normal Sinus Rhythm' | 'Slight Tachycardia' | 'Arrhythmia Warning';
+}
+
+export interface AmbulanceRoutePoint {
+  lat: number;
+  lng: number;
+  progressPercent: number;
+  currentStreet: string;
+}
+
+export type InclusiveMode = 'kids' | 'baby' | 'deaf' | 'elder';
+
+export interface SignLanguageGesture {
+  id: string;
+  englishPhrase: string;
+  tamilPhrase: string;
+  keyAction: string;
+  description: string;
+  handPose: string;
+}
+
+export interface WildlifeReport {
+  id: string;
+  species: 'Indian Peacock' | 'Asian Elephant' | 'Spotted Deer' | 'Indigenous Cattle';
+  tamilName: string;
+  location: string;
+  corridorStatus: 'SAFE' | 'CONGESTED' | 'FLOOD_DIVERTED';
+  thermalCameraActive: boolean;
+  populationCount: number;
+  lastSighting: string;
+  safetyAction: string;
+  coordinates: { x: number; y: number };
+}

@@ -1,0 +1,373 @@
+import React, { useState } from 'react';
+import { sounds } from '../utils/audio';
+import { 
+  AlertTriangle, 
+  MapPin, 
+  ShieldCheck, 
+  Watch, 
+  Trash2, 
+  FileText, 
+  Users, 
+  Radio, 
+  Volume2, 
+  MessageSquare, 
+  Compass, 
+  Sparkles, 
+  ExternalLink,
+  Droplets,
+  Heart,
+  Landmark,
+  CheckCircle2,
+  CloudRain
+} from 'lucide-react';
+
+interface BiharFloodFocusTabProps {
+  onNavigateToWeather?: () => void;
+  onNavigateToVolunteer?: () => void;
+}
+
+export const BiharFloodFocusTab: React.FC<BiharFloodFocusTabProps> = ({
+  onNavigateToWeather,
+  onNavigateToVolunteer,
+}) => {
+  const [activeBelt, setActiveBelt] = useState<'kosi' | 'gandak'>('kosi');
+  const [bhojpuriAlertPlayed, setBhojpuriAlertPlayed] = useState<boolean>(false);
+  const [jamabandiQuery, setJamabandiQuery] = useState<string>('Khesra 412, Khata 88, Supaul');
+  const [jamabandiVerified, setJamabandiVerified] = useState<boolean>(true);
+  const [bhojpuriQuestion, setBhojpuriQuestion] = useState<string>('बाढ़ आई त का करी? (What to do when flood comes?)');
+  const [bhojpuriAnswer, setBhojpuriAnswer] = useState<string | null>(null);
+
+  const kosiDistricts = [
+    { name: 'Supaul (सुपौल)', risk: 'CRITICAL HIGH', lat: 26.12, lng: 86.59, gauge: '35.4m (Danger +1.8m)', affected: '1.2 Lakhs' },
+    { name: 'Saharsa (सहरसा)', risk: 'CRITICAL HIGH', lat: 25.88, lng: 86.60, gauge: '33.8m (Danger +1.2m)', affected: '95,000' },
+    { name: 'Madhepura (मधेपुरा)', risk: 'HIGH', lat: 25.92, lng: 86.79, gauge: '31.2m (Danger +0.8m)', affected: '70,000' },
+    { name: 'Araria (अररिया)', risk: 'HIGH', lat: 26.15, lng: 87.51, gauge: '29.5m (Danger +0.6m)', affected: '65,000' },
+    { name: 'Purnia (पूर्णिया)', risk: 'HIGH', lat: 25.77, lng: 87.47, gauge: '28.1m (Danger +0.4m)', affected: '50,000' },
+  ];
+
+  const gandakDistricts = [
+    { name: 'Darbhanga (दरभंगा)', risk: 'HIGH', lat: 26.15, lng: 85.90, river: 'Bagmati & Kamla Balan' },
+    { name: 'Muzaffarpur (मुजफ्फरपुर)', risk: 'HIGH', lat: 26.12, lng: 85.39, river: 'Burhi Gandak' },
+    { name: 'Sitamarhi (सीतामढ़ी)', risk: 'HIGH', lat: 26.59, lng: 85.49, river: 'Bagmati Inundation' },
+    { name: 'East Champaran (मोतिहारी)', risk: 'MODERATE', lat: 26.64, lng: 84.90, river: 'Gandak Barrage' },
+    { name: 'West Champaran (बेतिया)', risk: 'MODERATE', lat: 27.16, lng: 84.45, river: 'Valmikinagar Inflow' },
+  ];
+
+  const handlePlayBhojpuriAlert = () => {
+    setBhojpuriAlertPlayed(true);
+    sounds.playEmergencySiren(1.0);
+    sounds.speakHindi('चेतावनी! कोसी नदी में पानी बढ़ रहल बा। सभे किसान भाई अपन माल-जाल लेके 48 घंटा पहिले ऊंच जगह पर चल जाईं। 108 आ एनडीआरएफ अलर्ट बा।');
+  };
+
+  const handleAskBhojpuriAI = () => {
+    sounds.playScanBeep();
+    setBhojpuriAnswer('जियो भारत एआई उत्तर: "घबराईं मत! 1. अपन वॉच पर 3 सेकंड बटन दबाईं, 5 सेकंड में एनडीआरएफ पटना के लोकेशन चल जाई। 2. सुपौल उच्च विद्यालय राहत कैंप 1.4 किमी दूर बा। 3. भूलेख पट्टा से ₹6,000 आपदा सहायता ऑटो-क्लेम हो जाई।"');
+    sounds.speakHindi('घबराईं मत! अपन वॉच पर 3 सेकंड बटन दबाईं, 5 सेकंड में एनडीआरएफ के लोकेशन चल जाई।');
+  };
+
+  return (
+    <div className="space-y-8">
+      {/* Top Banner: Bihar Main Focus */}
+      <div className="border border-slate-800 bg-gradient-to-r from-[#180A04] via-[#2A1208] to-[#180A04] p-5 sm:p-6 rounded-2xl relative overflow-hidden shadow-2xl">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-xs font-mono text-amber-400 font-bold uppercase tracking-wider flex-wrap">
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
+              <span>TAB 2 · BIHAR FLOOD MAIN FOCUS — WHERE FLOOD COMES</span>
+              <span className="px-2 py-0.5 rounded-full bg-rose-950 border border-rose-500 text-rose-300 text-[10px]">
+                KOSI BELT EMERGENCY
+              </span>
+            </div>
+
+            <h1 className="text-2xl sm:text-3xl font-black text-white leading-tight">
+              कोसी की पीड़ा, जियो भारत करेगा रक्षा! | Bihar Kosi & Gandak Basin
+            </h1>
+
+            <p className="text-sm font-tamil text-amber-300 font-semibold">
+              பீகார் கோசி வெள்ளம் மற்றும் கந்தக் பெருவெள்ள தடுப்பு மற்றும் விவசாய பாதுகாப்பு திட்டம்
+            </p>
+
+            <p className="text-xs text-slate-300 max-w-3xl leading-relaxed">
+              <strong>The Problem:</strong> When heavy rainfall hits the Nepal Himalayan catchment, barrages release massive water volumes into North Bihar with less than 24 hours warning. 
+              The Kosi River ("Sorrow of Bihar") floods Supaul, Saharsa, Madhepura, and Purnia yearly, washing away crops and topsoil. 
+              <strong>Geo Bharat V5</strong> delivers a 48-hour early warning system in <strong>Hindi, Bhojpuri & Maithili</strong>, 1,000 free smart watches for farmers, and 100 smart bins across riverbanks.
+            </p>
+          </div>
+
+          {/* Master Bihar Badge */}
+          <div className="bg-slate-950/90 border border-amber-500/60 p-4 rounded-2xl text-center shrink-0 space-y-1.5 shadow-lg">
+            <span className="text-[10px] font-mono text-amber-400 block font-bold">
+              STARTUP BIHAR + NDRF PATNA
+            </span>
+            <span className="text-sm font-bold text-white block">
+              कोसी सोरो टू सुरक्षा
+            </span>
+            <span className="text-[11px] text-emerald-400 block font-mono">
+              1,000 वॉच · 100 स्मार्ट बिन · 50 वालंटियर
+            </span>
+            <button
+              onClick={handlePlayBhojpuriAlert}
+              className="mt-2 w-full px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold font-mono transition-all flex items-center justify-center gap-1.5 shadow-md"
+            >
+              <Volume2 className="w-3.5 h-3.5" />
+              <span>सुने भोजपुरी अलर्ट (48HR)</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Official Bihar Ribbon */}
+        <div className="mt-4 pt-3 border-t border-amber-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-mono text-amber-200">
+          <span>Official Land Portal: <strong>bhulekh.bihar.gov.in</strong> (Jamabandi Verified)</span>
+          <div className="flex items-center gap-2">
+            {onNavigateToWeather && (
+              <button
+                onClick={onNavigateToWeather}
+                className="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-300 text-xs font-bold transition-all flex items-center gap-1.5"
+              >
+                <CloudRain className="w-3.5 h-3.5 text-cyan-400" />
+                <span>48-Hr Weather Forecast</span>
+              </button>
+            )}
+            {onNavigateToVolunteer && (
+              <button
+                onClick={onNavigateToVolunteer}
+                className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300 text-xs font-bold transition-all flex items-center gap-1.5"
+              >
+                <Users className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Voluntary Relief Tasks</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* 2 Major River Belts in Bihar */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Belt 1: Kosi Belt */}
+        <div className="border border-rose-500/50 bg-slate-900/80 rounded-2xl p-5 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div className="flex items-center gap-2.5">
+              <span className="p-2 rounded-xl bg-rose-950 border border-rose-500 text-rose-400 font-bold">
+                🔴
+              </span>
+              <div>
+                <h3 className="text-base font-bold text-white">Kosi Belt — "Sorrow of Bihar" (Main Focus)</h3>
+                <span className="text-[11px] font-mono text-rose-300">Supaul · Saharsa · Madhepura · Araria · Purnia</span>
+              </div>
+            </div>
+            <span className="px-2.5 py-1 rounded bg-rose-950 border border-rose-500 text-rose-300 text-xs font-mono font-bold">
+              2008: 30 LAKH AFFECTED
+            </span>
+          </div>
+
+          <p className="text-xs text-slate-300 leading-relaxed">
+            The Kosi River shifts course unpredictably. Floods breach earthen embankments when Nepal releases water at Kosi Barrage (Birpur).
+          </p>
+
+          <div className="space-y-2">
+            {kosiDistricts.map((d) => (
+              <div key={d.name} className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs font-mono">
+                <span className="font-bold text-white">{d.name}</span>
+                <span className="text-slate-400">{d.gauge}</span>
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-950 text-rose-300">
+                  {d.risk}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Belt 2: Gandak & Bagmati Belt */}
+        <div className="border border-amber-500/50 bg-slate-900/80 rounded-2xl p-5 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div className="flex items-center gap-2.5">
+              <span className="p-2 rounded-xl bg-amber-950 border border-amber-500 text-amber-400 font-bold">
+                🔴
+              </span>
+              <div>
+                <h3 className="text-base font-bold text-white">Gandak + Bagmati Belt</h3>
+                <span className="text-[11px] font-mono text-amber-300">Darbhanga · Muzaffarpur · Sitamarhi · Champaran</span>
+              </div>
+            </div>
+            <span className="px-2.5 py-1 rounded bg-amber-950 border border-amber-500 text-amber-300 text-xs font-mono font-bold">
+              NEPAL WATER RELEASE: 24HR
+            </span>
+          </div>
+
+          <p className="text-xs text-slate-300 leading-relaxed">
+            Bagmati and Kamla Balan rivers flood Darbhanga and Sitamarhi delta plains. Flash floods breach roads within 24 hours.
+          </p>
+
+          <div className="space-y-2">
+            {gandakDistricts.map((d) => (
+              <div key={d.name} className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs font-mono">
+                <span className="font-bold text-white">{d.name}</span>
+                <span className="text-slate-400">{d.river}</span>
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-950 text-amber-300">
+                  {d.risk}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Our 8 Core Support Deliverables for Bihar */}
+      <div className="border border-slate-800 bg-[#070D18] p-5 sm:p-6 rounded-2xl space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div>
+            <span className="text-[10px] font-mono text-cyan-400 font-bold uppercase">
+              DELIVERABLES · FROM PROTOTYPE TO BHARAT SCALE
+            </span>
+            <h3 className="text-lg font-bold text-white">Our 8-Point Life-Saving Architecture for Bihar</h3>
+          </div>
+          <span className="text-xs font-mono text-emerald-400">Total Phase Budget: ₹28.16 Lakhs</span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs font-mono">
+          {/* 1 */}
+          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <span className="text-amber-400 font-bold">1. 48HR MULTILINGUAL ALERT</span>
+            <p className="text-slate-300 font-sans text-xs leading-relaxed">
+              Bilingual SMS in <strong>Hindi, Bhojpuri & Maithili</strong> sent 48 hours prior to Nepal dam discharge.
+            </p>
+          </div>
+
+          {/* 2 */}
+          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <span className="text-cyan-400 font-bold">2. 1,000 FREE SMART WATCHES</span>
+            <p className="text-slate-300 font-sans text-xs leading-relaxed">
+              Distributed to Kosi belt smallholders verified via <code>bhulekh.bihar.gov.in</code> Jamabandi.
+            </p>
+          </div>
+
+          {/* 3 */}
+          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <span className="text-emerald-400 font-bold">3. 100 SMART ECO BINS</span>
+            <p className="text-slate-300 font-sans text-xs leading-relaxed">
+              Deployed in Supaul, Saharsa, and Darbhanga to keep Kosi flood plains plastic-free. 1 Bin = 1 Acre soil saved.
+            </p>
+          </div>
+
+          {/* 4 */}
+          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <span className="text-rose-400 font-bold">4. SOS 3s + 5-SEC TIMER</span>
+            <p className="text-slate-300 font-sans text-xs leading-relaxed">
+              Hindi voice prompt <em>"मदद 5 सेकंड में भेजी जाएगी"</em> auto-dispatched to 108 Bihar and NDRF 9th Battalion Patna.
+            </p>
+          </div>
+
+          {/* 5 */}
+          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <span className="text-purple-400 font-bold">5. OFFLINE SMS (GPS 26.1°N)</span>
+            <p className="text-slate-300 font-sans text-xs leading-relaxed">
+              Works without 4G/5G mobile internet via encrypted SMS beacon straight to SDRF Bihar relief headquarters.
+            </p>
+          </div>
+
+          {/* 6 */}
+          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <span className="text-amber-400 font-bold">6. JAMABANDI PATTA QR</span>
+            <p className="text-slate-300 font-sans text-xs leading-relaxed">
+              Encodes Khesra & Khata numbers, owner identity, flood elevation, and soil health with strict DPDP hash privacy.
+            </p>
+          </div>
+
+          {/* 7 */}
+          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <span className="text-emerald-400 font-bold">7. 50 BIHAR VOLUNTEERS</span>
+            <p className="text-slate-300 font-sans text-xs leading-relaxed">
+              Trained alongside NDRF Patna; equipped with digital ID QR, emergency flood backpacks, and ₹1,000 performance stipend.
+            </p>
+          </div>
+
+          {/* 8 */}
+          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <span className="text-cyan-400 font-bold">8. BHOJPURI AI CHAT</span>
+            <p className="text-slate-300 font-sans text-xs leading-relaxed">
+              Provides real-time conversational help in rural dialects: <em>"बाढ़ आई त का करी?"</em> with localized advice.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Interactive Bhojpuri AI Chat & Jamabandi Query Terminal */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Left: Bhojpuri AI Chat Terminal */}
+        <div className="border border-slate-800 bg-slate-900/80 rounded-2xl p-5 space-y-3">
+          <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+            <div className="flex items-center gap-2">
+              <MessageSquare className="w-4 h-4 text-amber-400" />
+              <h4 className="text-sm font-bold text-white">Bhojpuri & Maithili AI Disaster Assistant</h4>
+            </div>
+            <span className="text-[10px] font-mono text-emerald-400">24x7 DIALECT ENGINE</span>
+          </div>
+
+          <div className="space-y-2 text-xs font-mono">
+            <label className="text-slate-400 block">Kosi Farmer Query:</label>
+            <input
+              type="text"
+              value={bhojpuriQuestion}
+              onChange={(e) => setBhojpuriQuestion(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono focus:border-amber-400 outline-none"
+            />
+            <button
+              onClick={handleAskBhojpuriAI}
+              className="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold font-mono transition-all shadow-md"
+            >
+              Ask AI in Bhojpuri / Maithili
+            </button>
+          </div>
+
+          {bhojpuriAnswer && (
+            <div className="p-3.5 rounded-xl bg-amber-950/40 border border-amber-500/50 text-amber-200 text-xs font-mono space-y-1 animate-in fade-in">
+              <p className="leading-relaxed">{bhojpuriAnswer}</p>
+            </div>
+          )}
+        </div>
+
+        {/* Right: Bihar Jamabandi Verification via bhulekh.bihar.gov.in */}
+        <div className="border border-slate-800 bg-slate-900/80 rounded-2xl p-5 space-y-3 text-xs font-mono">
+          <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+            <div className="flex items-center gap-2">
+              <FileText className="w-4 h-4 text-cyan-400" />
+              <h4 className="text-sm font-bold text-white">Bihar Bhulekh Jamabandi (Khesra / Khata)</h4>
+            </div>
+            <a
+              href="http://biharbhumi.bihar.gov.in"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-cyan-400 hover:underline flex items-center gap-1 text-[11px]"
+            >
+              <span>bhulekh.bihar.gov.in</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
+
+          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+            <div className="flex justify-between">
+              <span className="text-slate-400">KHESRA / KHATA NO:</span>
+              <span className="text-white font-bold">Khesra 412 · Khata 88</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-400">ANVIKSHAN / MAUZA:</span>
+              <span className="text-amber-300 font-bold">Supaul Sadar (सुपौल सदर)</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-400">FARMER HOLDING:</span>
+              <span className="text-white font-bold">1.8 Acres (Chaur Wetland)</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-400">VERIFICATION:</span>
+              <span className="text-emerald-400 font-bold">✓ DIGILOCKER SEALED</span>
+            </div>
+          </div>
+
+          <div className="p-3 rounded-xl bg-emerald-950/20 border border-emerald-500/40 text-emerald-300 text-[11px] leading-relaxed">
+            ✓ <strong>One Patta One Watch Policy:</strong> Verified smallholders in Supaul and Saharsa automatically receive the ₹0 Subsidized Waterproof Watch and ₹6,000 Bihar Aapda relief entitlement.
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

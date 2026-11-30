@@ -1,0 +1,513 @@
+import React, { useState } from 'react';
+import { WEATHER_STATIONS } from '../data/weatherData';
+import { WeatherStationData } from '../types';
+import { sounds } from '../utils/audio';
+import { 
+  CloudRain, 
+  Droplets, 
+  Wind, 
+  Compass, 
+  Gauge, 
+  Clock, 
+  AlertTriangle, 
+  Radio, 
+  CheckCircle2, 
+  Volume2, 
+  RefreshCw, 
+  MapPin, 
+  ShieldAlert, 
+  Users, 
+  Layers, 
+  ArrowUpRight, 
+  Waves,
+  Eye,
+  Sparkles,
+  BarChart3,
+  PhoneCall
+} from 'lucide-react';
+
+interface WeatherForecastMonitorProps {
+  onNavigateToVolunteer?: () => void;
+  onNavigateToSOS?: () => void;
+}
+
+export const WeatherForecastMonitor: React.FC<WeatherForecastMonitorProps> = ({
+  onNavigateToVolunteer,
+  onNavigateToSOS,
+}) => {
+  const [selectedRegion, setSelectedRegion] = useState<'kosi' | 'adyar'>('kosi');
+  const [activeHourIndex, setActiveHourIndex] = useState<number>(2); // Default to +12h peak
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [activeVoiceLang, setActiveVoiceLang] = useState<'bhojpuri' | 'hindi' | 'tamil' | 'english'>('bhojpuri');
+  const [smsSentToast, setSmsSentToast] = useState<boolean>(false);
+
+  const station: WeatherStationData = WEATHER_STATIONS[selectedRegion];
+  const activeTimelineItem = station.precipitationForecastTimeline[activeHourIndex] || station.precipitationForecastTimeline[0];
+
+  const handleRefreshTelemetry = () => {
+    setIsRefreshing(true);
+    sounds.playScanBeep();
+    setTimeout(() => {
+      setIsRefreshing(false);
+      sounds.playRewardChime();
+    }, 900);
+  };
+
+  const handlePlayAdvisory = () => {
+    sounds.playEmergencySiren(1.2);
+    if (selectedRegion === 'kosi') {
+      if (activeVoiceLang === 'bhojpuri') {
+        sounds.speakHindi(station.alertAdvisory.bhojpuri);
+      } else if (activeVoiceLang === ('maithili' as any)) {
+        sounds.speakHindi(station.alertAdvisory.maithili || station.alertAdvisory.hindi);
+      } else {
+        sounds.speakHindi(station.alertAdvisory.hindi);
+      }
+    } else {
+      if (activeVoiceLang === 'tamil') {
+        sounds.speakTamil(station.alertAdvisory.tamil);
+      } else {
+        sounds.speakHindi(station.alertAdvisory.hindi);
+      }
+    }
+  };
+
+  const handleDispatchSmsAlert = () => {
+    sounds.playScanBeep();
+    setSmsSentToast(true);
+    if (selectedRegion === 'kosi') {
+      sounds.speakHindi('48 घंटा पहिले कोसी बाढ़ चेतावनी एसएमएस सुपौल और सहरसा के किसान भाइयों के मोबाइल पर भेज दिया गया है।');
+    } else {
+      sounds.speakTamil('அடையாறு பெருவெள்ள எச்சரிக்கை குறுஞ்செய்தி அடையாறு விவசாய மற்றும் குடியிருப்பு மக்களுக்கு அனுப்பப்பட்டது.');
+    }
+    setTimeout(() => {
+      setSmsSentToast(false);
+    }, 4500);
+  };
+
+  // Calculate cumulative precipitation up to selected hour
+  const cumulativePrecipUpToHour = station.precipitationForecastTimeline
+    .slice(0, activeHourIndex + 1)
+    .reduce((sum, item) => sum + item.precipitationMm, 0);
+
+  return (
+    <div className="space-y-6">
+      {/* Top Banner: Real-Time Weather Integration for Kosi Belt & Adyar Basin */}
+      <div className="border border-slate-800 bg-gradient-to-r from-[#04101F] via-[#091C33] to-[#04101F] p-5 sm:p-6 rounded-2xl relative overflow-hidden shadow-2xl">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-xs font-mono text-cyan-400 font-bold uppercase tracking-wider flex-wrap">
+              <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping" />
+              <span>REAL-TIME METEOROLOGICAL TELEMETRY & 48-HR PRECIPITATION RADAR</span>
+              <span className="px-2 py-0.5 rounded-full bg-cyan-950 border border-cyan-500 text-cyan-300 text-[10px]">
+                NASA GPM + IMD DOPPLER + NEPAL DHM
+              </span>
+            </div>
+
+            <h1 className="text-2xl sm:text-3xl font-black text-white leading-tight">
+              Kosi Belt (Bihar) & Adyar (Chennai) 48-Hour Precipitation Radar
+            </h1>
+
+            <p className="text-sm text-cyan-200 font-medium">
+              Precision Hydrological Forecasting to Complement Flash Flood Early Alerts & Community Mobilization
+            </p>
+
+            <p className="text-xs text-slate-300 max-w-3xl leading-relaxed">
+              Real-time synchronization with Doppler weather radars, Nepal Himalayan catchment rain gauges, and Chennai Chembarambakkam sluice gates. Provides an accurate <strong>48-hour precipitation curve</strong> to predict river surge, dam overtopping, and embankment rupture before floodwaters strike agricultural lands.
+            </p>
+          </div>
+
+          {/* Quick Refresh & Telemetry Feed Card */}
+          <div className="bg-slate-950/90 border border-cyan-500/50 p-4 rounded-2xl shrink-0 space-y-2 text-center shadow-lg">
+            <div className="flex items-center justify-between gap-4 text-[10px] font-mono text-slate-400">
+              <span className="flex items-center gap-1.5 text-emerald-400 font-bold">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                DOPPLER SATELLITE SYNC
+              </span>
+              <span>Latency: 1.2s</span>
+            </div>
+
+            <div className="text-lg font-black text-white font-mono">
+              {selectedRegion === 'kosi' ? '342 mm / 48h' : '285 mm / 48h'}
+            </div>
+            <div className="text-[11px] text-amber-300 font-mono">
+              {selectedRegion === 'kosi' ? '🔴 Critical Inflow: 3.48L Cusecs' : '🔴 Lake Outflow: 8,400 Cusecs'}
+            </div>
+
+            <button
+              onClick={handleRefreshTelemetry}
+              disabled={isRefreshing}
+              className="w-full px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-xs font-mono font-bold transition-all flex items-center justify-center gap-2"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-cyan-400' : ''}`} />
+              <span>{isRefreshing ? 'Pinging Satellites...' : 'Refresh Radar Telemetry'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Region Switcher Tabs */}
+        <div className="mt-5 pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-mono text-slate-400 font-bold uppercase hidden sm:inline">SELECT HYDROGRAPHIC BASIN:</span>
+            <div className="flex items-center p-1 rounded-xl bg-slate-950/80 border border-slate-700">
+              <button
+                onClick={() => { setSelectedRegion('kosi'); setActiveVoiceLang('bhojpuri'); sounds.playScanBeep(); }}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
+                  selectedRegion === 'kosi'
+                    ? 'bg-rose-600 text-white shadow-lg shadow-rose-900/50'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <span>🌊 Bihar Kosi Belt (Supaul/Saharsa)</span>
+                <span className="px-1.5 py-0.2 rounded text-[10px] bg-black/40 font-mono">26.1°N</span>
+              </button>
+
+              <button
+                onClick={() => { setSelectedRegion('adyar'); setActiveVoiceLang('tamil'); sounds.playScanBeep(); }}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
+                  selectedRegion === 'adyar'
+                    ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/50'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <span>🌊 Chennai Adyar River Basin</span>
+                <span className="px-1.5 py-0.2 rounded text-[10px] bg-black/40 font-mono">13.0827°N</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Direct CTA to Voluntary Task Dispatch */}
+          {onNavigateToVolunteer && (
+            <button
+              onClick={onNavigateToVolunteer}
+              className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold font-mono transition-all shadow-md"
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>Mobilize Voluntary Tasks for this Basin →</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* SMS Dispatched Toast Notification */}
+      {smsSentToast && (
+        <div className="p-3.5 rounded-xl bg-emerald-950/90 border border-emerald-500 text-emerald-200 text-xs font-mono flex items-center justify-between gap-3 animate-bounce">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>
+              ✓ <strong>48-HR WEATHER ALERT SMS BROADCAST DISPATCHED:</strong> Sent to 14,200 registered farmers and community guardians across {station.regionName}. GPS: {station.lat}°N, {station.lng}°E.
+            </span>
+          </div>
+          <span className="px-2 py-0.5 rounded bg-emerald-900 text-[10px] font-bold">DELIVERED</span>
+        </div>
+      )}
+
+      {/* Main Meteorological Status Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+        {/* Metric 1: Current Rainfall & 48h Accumulation */}
+        <div className="border border-slate-800 bg-slate-900/80 rounded-2xl p-4 space-y-2 relative overflow-hidden">
+          <div className="flex items-center justify-between text-xs text-slate-400 font-mono">
+            <span className="flex items-center gap-1.5">
+              <CloudRain className="w-4 h-4 text-cyan-400" />
+              <span>PRECIPITATION RATE</span>
+            </span>
+            <span className="px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-800 text-cyan-300 text-[10px]">
+              DOPPLER LIVE
+            </span>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-3xl font-black text-white font-mono">{station.rainfallRateMmH}</span>
+            <span className="text-xs text-slate-400 font-mono">mm / hr</span>
+          </div>
+          <div className="pt-2 border-t border-slate-800/80 text-[11px] text-slate-300 flex items-center justify-between">
+            <span className="text-slate-400">48-Hr Projected:</span>
+            <span className="text-cyan-300 font-bold font-mono">{station.forecast48hAccumulatedMm} mm</span>
+          </div>
+        </div>
+
+        {/* Metric 2: River Inflow / Dam Sluice Discharge */}
+        <div className="border border-slate-800 bg-slate-900/80 rounded-2xl p-4 space-y-2">
+          <div className="flex items-center justify-between text-xs text-slate-400 font-mono">
+            <span className="flex items-center gap-1.5">
+              <Waves className="w-4 h-4 text-blue-400" />
+              <span>RIVER DISCHARGE</span>
+            </span>
+            <span className="px-1.5 py-0.5 rounded bg-rose-950 border border-rose-800 text-rose-300 text-[10px]">
+              SURGE CRITICAL
+            </span>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-3xl font-black text-white font-mono">
+              {station.riverDischargeCusecs.toLocaleString('en-IN')}
+            </span>
+            <span className="text-xs text-slate-400 font-mono">cusecs</span>
+          </div>
+          <div className="pt-2 border-t border-slate-800/80 text-[11px] text-slate-300 flex items-center justify-between">
+            <span className="text-slate-400">Water Gauge Level:</span>
+            <span className="text-rose-400 font-bold font-mono">
+              {station.currentWaterLevelMeters}m (Danger: {station.riverWarningMarkMeters}m)
+            </span>
+          </div>
+        </div>
+
+        {/* Metric 3: Soil Moisture Saturation (NASA SMAP) */}
+        <div className="border border-slate-800 bg-slate-900/80 rounded-2xl p-4 space-y-2">
+          <div className="flex items-center justify-between text-xs text-slate-400 font-mono">
+            <span className="flex items-center gap-1.5">
+              <Droplets className="w-4 h-4 text-emerald-400" />
+              <span>SOIL SATURATION</span>
+            </span>
+            <span className="px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-800 text-emerald-300 text-[10px]">
+              NASA SMAP
+            </span>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-3xl font-black text-white font-mono">{station.soilSaturationIndexPercent}%</span>
+            <span className="text-xs text-slate-400 font-mono">saturated</span>
+          </div>
+          <div className="pt-2 border-t border-slate-800/80 text-[11px] text-slate-300 flex items-center justify-between">
+            <span className="text-slate-400">Absorption Capacity:</span>
+            <span className="text-amber-400 font-bold font-mono">&lt; 3% (100% Runoff Imminent)</span>
+          </div>
+        </div>
+
+        {/* Metric 4: Barometric Pressure & Wind Squalls */}
+        <div className="border border-slate-800 bg-slate-900/80 rounded-2xl p-4 space-y-2">
+          <div className="flex items-center justify-between text-xs text-slate-400 font-mono">
+            <span className="flex items-center gap-1.5">
+              <Wind className="w-4 h-4 text-amber-400" />
+              <span>WIND & SQUALLS</span>
+            </span>
+            <span className="px-1.5 py-0.5 rounded bg-amber-950 border border-amber-800 text-amber-300 text-[10px]">
+              GUST WATCH
+            </span>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-3xl font-black text-white font-mono">{station.windSpeedKmh}</span>
+            <span className="text-xs text-slate-400 font-mono">km/h ({station.windDirection})</span>
+          </div>
+          <div className="pt-2 border-t border-slate-800/80 text-[11px] text-slate-300 flex items-center justify-between">
+            <span className="text-slate-400">Surface Pressure:</span>
+            <span className="text-amber-300 font-bold font-mono">{station.pressureHpa} hPa (Depression)</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 48-Hour Precipitation Forecast Interactive Chart & Timeline Matrix */}
+      <div className="border border-slate-800 bg-slate-900/90 rounded-2xl p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-mono text-cyan-400 font-bold">
+              <Clock className="w-4 h-4" />
+              <span>48-HOUR PRECIPITATION HYETOGRAPH & FLOOD SURGE FORECAST</span>
+            </div>
+            <h2 className="text-lg font-bold text-white mt-1">
+              Hourly Rainfall Projection & Embankment Inundation Trajectory
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-3 text-xs font-mono">
+            <div className="flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded bg-cyan-500" />
+              <span className="text-slate-300">Precipitation (mm)</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded bg-rose-500" />
+              <span className="text-slate-300">Critical Peak Window</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Interactive Bar Chart Visualization */}
+        <div className="space-y-2">
+          <div className="grid grid-cols-9 gap-2 sm:gap-3 items-end h-48 pt-6 px-2">
+            {station.precipitationForecastTimeline.map((item, idx) => {
+              const isSelected = activeHourIndex === idx;
+              // Max scale of 70mm
+              const heightPercent = Math.min(100, Math.max(15, (item.precipitationMm / 70) * 100));
+              const isPeak = item.surgeTrend === 'CRITICAL_SPIKE';
+
+              return (
+                <button
+                  key={item.hour}
+                  onClick={() => {
+                    setActiveHourIndex(idx);
+                    sounds.playScanBeep();
+                  }}
+                  className={`flex flex-col items-center justify-end h-full group focus:outline-none transition-all ${
+                    isSelected ? 'scale-105' : 'opacity-85 hover:opacity-100'
+                  }`}
+                >
+                  {/* Tooltip value */}
+                  <span className={`text-[10px] font-mono font-bold mb-1 tabular-nums ${
+                    isSelected ? 'text-white' : isPeak ? 'text-rose-400' : 'text-slate-400'
+                  }`}>
+                    {item.precipitationMm}mm
+                  </span>
+
+                  {/* Visual Bar */}
+                  <div
+                    style={{ height: `${heightPercent}%` }}
+                    className={`w-full max-w-[42px] rounded-t-lg transition-all border ${
+                      isSelected
+                        ? 'bg-gradient-to-t from-cyan-600 to-cyan-300 border-white shadow-lg shadow-cyan-500/40 ring-2 ring-cyan-400'
+                        : isPeak
+                        ? 'bg-gradient-to-t from-rose-700 to-rose-400 border-rose-400'
+                        : 'bg-gradient-to-t from-blue-900 to-blue-500 border-blue-400/50 hover:border-cyan-300'
+                    }`}
+                  />
+
+                  {/* Time label */}
+                  <span className={`mt-2 text-xs font-mono font-bold ${
+                    isSelected ? 'text-cyan-300 underline' : 'text-slate-400'
+                  }`}>
+                    {item.timeLabel}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="text-center text-[11px] font-mono text-slate-400 pt-2">
+            Click on any timeline bar to inspect real-time hydrological risk & drainage behavior at that forecast hour.
+          </div>
+        </div>
+
+        {/* Selected Hour Deep Inspection Panel */}
+        <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
+            <div className="flex items-center gap-3">
+              <span className="p-2 rounded-xl bg-cyan-950 border border-cyan-500/40 text-cyan-300 font-mono font-bold text-sm">
+                {activeTimelineItem.timeLabel} (T+{activeTimelineItem.hour}h)
+              </span>
+              <div>
+                <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                  <span>{activeTimelineItem.condition}</span>
+                  {activeTimelineItem.surgeTrend === 'CRITICAL_SPIKE' && (
+                    <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-rose-950 border border-rose-500 text-rose-300 font-bold">
+                      PEAK FLOOD SURGE
+                    </span>
+                  )}
+                </h3>
+                <span className="text-xs text-slate-400">
+                  Precipitation Probability: <strong>{activeTimelineItem.probabilityPercent}%</strong> · Cumulative Basin Rain: <strong>{cumulativePrecipUpToHour} mm</strong>
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleDispatchSmsAlert}
+                className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold font-mono transition-all flex items-center gap-1.5 shadow-md"
+              >
+                <PhoneCall className="w-3.5 h-3.5" />
+                <span>Send SMS to Farmers (48h)</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Regional Critical Basin Factors Checklist */}
+          <div className="space-y-2">
+            <span className="text-xs font-mono text-slate-400 font-bold uppercase block">
+              HYDROLOGICAL IMPACT FACTORS FOR {station.regionName.toUpperCase()}:
+            </span>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+              {station.criticalBasinFactors.map((factor, fIdx) => (
+                <div key={fIdx} className="p-2.5 rounded-lg bg-slate-900 border border-slate-800 flex items-start gap-2 text-slate-200">
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                  <span>{factor}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Multilingual Voice Early Warning Broadcast Stage */}
+      <div className="border border-slate-800 bg-gradient-to-r from-[#170B04] via-[#241306] to-[#170B04] rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-900/60 pb-3">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-mono text-amber-400 font-bold uppercase">
+              <Radio className="w-4 h-4 text-amber-400" />
+              <span>48-HOUR MULTILINGUAL SYNTHETIC VOICE ADVISORY DISPATCH</span>
+            </div>
+            <h3 className="text-base font-bold text-white mt-0.5">
+              Live Emergency Audio Broadcast for Rural Farmers & Citizens
+            </h3>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {selectedRegion === 'kosi' ? (
+              <>
+                <button
+                  onClick={() => setActiveVoiceLang('bhojpuri')}
+                  className={`px-2.5 py-1 rounded text-xs font-mono font-bold transition-all ${
+                    activeVoiceLang === 'bhojpuri'
+                      ? 'bg-amber-500 text-black'
+                      : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-700'
+                  }`}
+                >
+                  भोजपुरी (Bhojpuri)
+                </button>
+                <button
+                  onClick={() => setActiveVoiceLang('hindi')}
+                  className={`px-2.5 py-1 rounded text-xs font-mono font-bold transition-all ${
+                    activeVoiceLang === 'hindi'
+                      ? 'bg-amber-500 text-black'
+                      : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-700'
+                  }`}
+                >
+                  हिन्दी (Hindi)
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  onClick={() => setActiveVoiceLang('tamil')}
+                  className={`px-2.5 py-1 rounded text-xs font-mono font-bold transition-all ${
+                    activeVoiceLang === 'tamil'
+                      ? 'bg-amber-500 text-black'
+                      : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-700'
+                  }`}
+                >
+                  தமிழ் (Tamil)
+                </button>
+                <button
+                  onClick={() => setActiveVoiceLang('english')}
+                  className={`px-2.5 py-1 rounded text-xs font-mono font-bold transition-all ${
+                    activeVoiceLang === 'english'
+                      ? 'bg-amber-500 text-black'
+                      : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-700'
+                  }`}
+                >
+                  English
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Spoken text quote box */}
+        <div className="p-4 rounded-xl bg-black/60 border border-amber-500/40 text-sm text-amber-200 font-medium leading-relaxed italic flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <p className="max-w-3xl">
+            "{selectedRegion === 'kosi'
+              ? activeVoiceLang === 'bhojpuri'
+                ? station.alertAdvisory.bhojpuri
+                : station.alertAdvisory.hindi
+              : activeVoiceLang === 'tamil'
+              ? station.alertAdvisory.tamil
+              : station.alertAdvisory.english}"
+          </p>
+
+          <button
+            onClick={handlePlayAdvisory}
+            className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs font-mono transition-all flex items-center justify-center gap-2 shrink-0 shadow-lg shadow-amber-900/40"
+          >
+            <Volume2 className="w-4 h-4" />
+            <span>PLAY AUDIO ADVISORY</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

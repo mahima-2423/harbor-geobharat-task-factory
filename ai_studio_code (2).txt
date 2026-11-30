@@ -1,0 +1,259 @@
+import React, { useState } from 'react';
+import { NavigationTab } from './types';
+import { Navigation } from './components/Navigation';
+import { FloodRiskMap } from './components/FloodRiskMap';
+import { SmartBinScanner } from './components/SmartBinScanner';
+import { EmergencySOS } from './components/EmergencySOS';
+import { InclusiveModes } from './components/InclusiveModes';
+import { SmartwatchUI } from './components/SmartwatchUI';
+import { NatureGuardianship } from './components/NatureGuardianship';
+import { DPDPSecurityShield } from './components/DPDPSecurityShield';
+import { DPDPAadhaarAuthTab } from './components/DPDPAadhaarAuthTab';
+import { GovtSchemesTab } from './components/GovtSchemesTab';
+import { BharatFamilySevaTab } from './components/BharatFamilySevaTab';
+import { AntiMisuseTab } from './components/AntiMisuseTab';
+import { CopyrightLostFoundTab } from './components/CopyrightLostFoundTab';
+import { OfficialBudgetTab } from './components/OfficialBudgetTab';
+import { ArchitectureTab } from './components/ArchitectureTab';
+import { ImplementationTab } from './components/ImplementationTab';
+import { OfflineQRSuiteTab } from './components/OfflineQRSuiteTab';
+import { FarmerSoilPattaTab } from './components/FarmerSoilPattaTab';
+import { WeatherForecastMonitor } from './components/WeatherForecastMonitor';
+import { VoluntaryTasksHub } from './components/VoluntaryTasksHub';
+import { DemoVideoTab } from './components/DemoVideoTab';
+import { BiharFloodFocusTab } from './components/BiharFloodFocusTab';
+import { CompleteFeaturesSummaryTab } from './components/CompleteFeaturesSummaryTab';
+import { FloatingAIChatBox } from './components/FloatingAIChatBox';
+import { EmergencyQRCodeModal } from './components/EmergencyQRCodeModal';
+import { sounds } from './utils/audio';
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState<NavigationTab>('demo'); // User requested Tab 1 Demo Video FIRST
+  const [walletBalance, setWalletBalance] = useState<number>(1248); // Prompt specification: ₹1248
+  const [isSosActive, setIsSosActive] = useState<boolean>(false);
+  const [dpdpSubView, setDpdpSubView] = useState<'aadhaar' | 'shield'>('aadhaar');
+  const [isOfflineMode, setIsOfflineMode] = useState<boolean>(false);
+  const [isEmergencyQrOpen, setIsEmergencyQrOpen] = useState<boolean>(false);
+
+  const handleTabChange = (tab: NavigationTab) => {
+    setActiveTab(tab);
+    sounds.playScanBeep();
+  };
+
+  const handleUpdateWallet = (delta: number) => {
+    setWalletBalance((prev) => Math.max(0, prev + delta));
+  };
+
+  const handleToggleOfflineMode = () => {
+    const next = !isOfflineMode;
+    setIsOfflineMode(next);
+    if (next) {
+      sounds.playRewardChime();
+      sounds.speakTamil('ஆஃப்லைன் முறை இயக்கப்பட்டது. இணையம் இன்றி லோரா மெஷ் மற்றும் செயற்கைக்கோள் வழித்தடம் மூலம் அவசர எச்சரிக்கைகள் அனுப்பப்படும்.');
+    } else {
+      sounds.playScanBeep();
+      sounds.speakTamil('ஆன்லைன் முறை திரும்பியது. 5G இணைய இணைப்பு இணைக்கப்பட்டது.');
+    }
+  };
+
+  const handleToggleSOS = () => {
+    if (!isSosActive) {
+      setIsSosActive(true);
+      sounds.playEmergencySiren(2.5);
+      sounds.speakTamil('அவசர உதவி கோரிக்கை இயக்கப்பட்டது. உங்கள் இருப்பிடத்திற்கு அருகிலுள்ள மருத்துவமனை மற்றும் 108 ஆம்புலன்ஸுக்கு தகவல் அனுப்பப்பட்டுள்ளது.');
+      // Auto switch to SOS tab to view live telemetry
+      setActiveTab('sos');
+    } else {
+      setIsSosActive(false);
+      sounds.speakTamil('அவசர உதவி கோரிக்கை ரத்து செய்யப்பட்டது அல்லது முடிவடைந்தது.');
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#06080F] text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-emerald-200">
+      {/* Global Top Navigation Bar adhering to Top Bar Contract */}
+      <Navigation
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+        walletBalance={walletBalance}
+        onQuickSOS={handleToggleSOS}
+        isSosActive={isSosActive}
+        isOfflineMode={isOfflineMode}
+        onToggleOfflineMode={handleToggleOfflineMode}
+        onOpenEmergencyQR={() => setIsEmergencyQrOpen(true)}
+      />
+
+      {/* Main Content Area */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        {/* Render Tab Content */}
+        {activeTab === 'demo' && <DemoVideoTab />}
+        {activeTab === 'bihar' && (
+          <BiharFloodFocusTab
+            onNavigateToWeather={() => handleTabChange('weather')}
+            onNavigateToVolunteer={() => handleTabChange('volunteer')}
+          />
+        )}
+        {activeTab === 'summary' && <CompleteFeaturesSummaryTab />}
+        {activeTab === 'flood' && (
+          <FloodRiskMap
+            onNavigateToWeather={() => handleTabChange('weather')}
+            onNavigateToVolunteer={() => handleTabChange('volunteer')}
+          />
+        )}
+        {activeTab === 'smartbin' && (
+          <SmartBinScanner
+            walletBalance={walletBalance}
+            onUpdateWallet={handleUpdateWallet}
+          />
+        )}
+        {activeTab === 'sos' && (
+          <EmergencySOS
+            isSosActive={isSosActive}
+            onToggleSOS={handleToggleSOS}
+            isOfflineMode={isOfflineMode}
+            onNavigateToVolunteer={() => handleTabChange('volunteer')}
+          />
+        )}
+        {activeTab === 'inclusive' && <InclusiveModes />}
+        {activeTab === 'smartwatch' && <SmartwatchUI />}
+        {activeTab === 'nature' && (
+          <NatureGuardianship onAddEcoReward={handleUpdateWallet} />
+        )}
+        {activeTab === 'dpdp' && (
+          <div className="space-y-4">
+            {/* View Switcher between Tab 1 Aadhaar Auth (Zero Open) and Deep Cyber Shield */}
+            <div className="flex items-center justify-between bg-slate-950/80 p-2 rounded-xl border border-slate-800 text-xs font-mono">
+              <div className="flex items-center gap-2 text-slate-400">
+                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+                <span className="text-white font-bold">DPDP ACT 2023 SUITE:</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => { setDpdpSubView('aadhaar'); sounds.playScanBeep(); }}
+                  className={`px-3 py-1.5 rounded-lg border transition-all ${
+                    dpdpSubView === 'aadhaar'
+                      ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300 font-bold'
+                      : 'border-transparent text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Tab 1 · Aadhaar & DPDP Auth (Zero-Open)
+                </button>
+                <button
+                  onClick={() => { setDpdpSubView('shield'); sounds.playScanBeep(); }}
+                  className={`px-3 py-1.5 rounded-lg border transition-all ${
+                    dpdpSubView === 'shield'
+                      ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300 font-bold'
+                      : 'border-transparent text-slate-400 hover:text-white'
+                  }`}
+                >
+                  7-Layer Cybersecurity Command Center
+                </button>
+              </div>
+            </div>
+            {dpdpSubView === 'aadhaar' ? <DPDPAadhaarAuthTab /> : <DPDPSecurityShield />}
+          </div>
+        )}
+        {activeTab === 'schemes' && (
+          <GovtSchemesTab />
+        )}
+        {activeTab === 'seva' && (
+          <BharatFamilySevaTab />
+        )}
+        {activeTab === 'antimisuse' && (
+          <AntiMisuseTab />
+        )}
+        {activeTab === 'copyright' && (
+          <CopyrightLostFoundTab />
+        )}
+        {activeTab === 'budget' && (
+          <OfficialBudgetTab />
+        )}
+        {activeTab === 'architecture' && (
+          <ArchitectureTab />
+        )}
+        {activeTab === 'implementation' && (
+          <ImplementationTab />
+        )}
+        {activeTab === 'offline_suite' && (
+          <OfflineQRSuiteTab />
+        )}
+        {activeTab === 'farmer' && (
+          <FarmerSoilPattaTab />
+        )}
+        {activeTab === 'weather' && (
+          <WeatherForecastMonitor
+            onNavigateToVolunteer={() => handleTabChange('volunteer')}
+            onNavigateToSOS={handleToggleSOS}
+          />
+        )}
+        {activeTab === 'volunteer' && (
+          <VoluntaryTasksHub
+            onUpdateWallet={handleUpdateWallet}
+            onNavigateToWeather={() => handleTabChange('weather')}
+          />
+        )}
+
+        {/* Global Multilingual AI Flood & Relief Assistant (Bhojpuri, Tamil, Hindi, Maithili) */}
+        <FloatingAIChatBox />
+      </main>
+
+      {/* Emergency Triage QR Modal (Global Access) */}
+      <EmergencyQRCodeModal
+        isOpen={isEmergencyQrOpen}
+        onClose={() => setIsEmergencyQrOpen(false)}
+        isOfflineMode={isOfflineMode}
+      />
+
+      {/* Production Jury Ready Footer & Founder Attribution */}
+      <footer className="border-t border-slate-900 bg-[#060A14] py-8 text-xs text-slate-400">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4 border-b border-slate-800/80 pb-4">
+            <div className="text-center md:text-left space-y-1.5">
+              <div className="text-white font-bold text-sm flex items-center justify-center md:justify-start gap-2 flex-wrap">
+                <span>Geo Bharat V5 · Living Planet Guardian</span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-950 border border-cyan-500/40 text-cyan-300 font-mono">
+                  TAMIL NADU DISASTER GUARDIAN EDITION
+                </span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-950/80 border border-amber-500/40 text-amber-300 font-mono">
+                  PATENT PENDING · ADYAR 13.0827°N
+                </span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 font-mono">
+                  🌾 किसान & मिट्टी रक्षा
+                </span>
+              </div>
+              <p className="text-slate-300 font-medium">
+                © 2026 <strong>Mahi Jawahar</strong> | Geo Bharat V5™ | Patent Pending | Adyar 13.0827N
+              </p>
+              <p className="text-[11px] text-slate-400 font-mono">
+                Contact: <a href="mailto:mahi.jawahar@gmail.com" className="text-cyan-400 hover:underline">mahi.jawahar@gmail.com</a> | Adyar Disaster Resilience Council
+              </p>
+              {/* Hindi Dedication Seal for PM Modi Ji */}
+              <p className="text-[11px] text-amber-300/90 font-medium pt-1">
+                🇮🇳 आत्मनिर्भर भारत के लिए, आदरणीय प्रधानमंत्री श्री नरेंद्र मोदी जी के डिजिटल इंडिया व पीएम किसान मिशन को समर्पित — माही जौहर, आदियार (चेन्नई) से | मेक इन इंडिया, मेड फॉर भारत
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center gap-3 text-center sm:text-right">
+              <button
+                onClick={() => handleTabChange('dpdp')}
+                className="text-cyan-400 hover:text-cyan-300 font-mono flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 border border-cyan-500/30"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                <span>DPDP 2023 Compliant • Chennai MeitY • AES-256-GCM • CERT-In • 100% India Stored</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-400">
+            <div className="text-slate-300 font-medium">
+              Built for Bharat - Disaster Resilient • Eco Circular • Accessible for All • किसान की मिट्टी, देश की नींव
+            </div>
+            <div className="text-emerald-400 font-bold font-tamil tracking-wider">
+              வாழ்க தமிழ்! जय जवान, जय किसान! JAI HIND 🇮🇳
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

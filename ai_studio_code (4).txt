@@ -1,0 +1,1106 @@
+import React, { useState } from 'react';
+import { INITIAL_VOLUNTARY_TASKS, INITIAL_LEADERBOARD, VOLUNTEER_REWARD_TIERS } from '../data/voluntaryTasksData';
+import { VoluntaryTask, VolunteerLeaderboardEntry, VolunteerProfile } from '../types';
+import { sounds } from '../utils/audio';
+import confetti from 'canvas-confetti';
+import { 
+  Users, 
+  MapPin, 
+  Clock, 
+  AlertTriangle, 
+  CheckCircle2, 
+  ShieldCheck, 
+  QrCode, 
+  Award, 
+  Heart, 
+  Filter, 
+  PhoneCall, 
+  Sparkles, 
+  PlusCircle, 
+  Radio, 
+  Volume2, 
+  Check, 
+  ExternalLink,
+  LifeBuoy,
+  FileCheck,
+  Zap,
+  ArrowRight,
+  Trophy,
+  Medal,
+  Gift,
+  Flame,
+  UserCheck,
+  IdCard,
+  FileText,
+  Trash2,
+  Package,
+  Layers
+} from 'lucide-react';
+
+interface VoluntaryTasksHubProps {
+  onUpdateWallet?: (delta: number) => void;
+  onNavigateToWeather?: () => void;
+}
+
+export const VoluntaryTasksHub: React.FC<VoluntaryTasksHubProps> = ({
+  onUpdateWallet,
+  onNavigateToWeather,
+}) => {
+  // Navigation tabs within Volunteer Hub: Tasks, Register, Leaderboard
+  const [activeSubTab, setActiveSubTab] = useState<'tasks' | 'register' | 'leaderboard'>('tasks');
+  
+  // Tasks state
+  const [tasks, setTasks] = useState<VoluntaryTask[]>(INITIAL_VOLUNTARY_TASKS);
+  const [selectedRegionFilter, setSelectedRegionFilter] = useState<'all' | 'adyar' | 'kosi'>('all');
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('all');
+  const [acceptedTaskIds, setAcceptedTaskIds] = useState<string[]>(['vol-ady-01', 'vol-kos-01']);
+  const [checkedInTaskIds, setCheckedInTaskIds] = useState<string[]>(['vol-ady-01']);
+  const [completedTaskIds, setCompletedTaskIds] = useState<string[]>(['vol-ady-04']);
+
+  // User Volunteer Profile state
+  const [currentUserProfile, setCurrentUserProfile] = useState<VolunteerProfile>({
+    id: 'vol-user-me',
+    name: 'Mahi Jawahar / Registered Citizen',
+    phone: '+91 98400 12827',
+    region: 'adyar',
+    aadhaarLast4: '8812',
+    skills: ['Flood Kit Distribution', 'Plastic Cleanup', 'Patta Verification Support', 'First Aid'],
+    points: 1750,
+    tasksCompletedCount: 6,
+    registeredDate: '2026-10-01',
+    digitalIdQr: 'GEO-BHARAT-VOL-8812-VERIFIED',
+    verificationBadge: 'DPDP_VERIFIED_GUARDIAN',
+  });
+
+  // Registration Form State
+  const [regName, setRegName] = useState<string>('');
+  const [regRegionalName, setRegRegionalName] = useState<string>('');
+  const [regPhone, setRegPhone] = useState<string>('');
+  const [regRegion, setRegRegion] = useState<'adyar' | 'kosi'>('adyar');
+  const [regAadhaarLast4, setRegAadhaarLast4] = useState<string>('');
+  const [regBloodGroup, setRegBloodGroup] = useState<string>('O+');
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([
+    'Flood Kit Distribution',
+    'Plastic Cleanup',
+    'Patta Verification Support'
+  ]);
+  const [registrationSuccessToast, setRegistrationSuccessToast] = useState<boolean>(false);
+
+  // Leaderboard state
+  const [leaderboard, setLeaderboard] = useState<VolunteerLeaderboardEntry[]>(INITIAL_LEADERBOARD);
+  const [leaderboardRegionFilter, setLeaderboardRegionFilter] = useState<'all' | 'Adyar, Chennai' | 'Supaul/Saharsa, Bihar'>('all');
+
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Skill checklist options
+  const availableSkills = [
+    'Flood Kit Distribution',
+    'Plastic Cleanup & Sluice Unclogging',
+    'Patta Verification Support',
+    'Sandbag Embankment Reinforcement',
+    'Country Boat Rescue & Evacuation',
+    'Medical Triage & First Aid',
+    'Cattle & Livestock Rescue'
+  ];
+
+  const handleToggleSkill = (skill: string) => {
+    setSelectedSkills((prev) =>
+      prev.includes(skill) ? prev.filter((s) => s !== skill) : [...prev, skill]
+    );
+  };
+
+  const handleRegisterVolunteer = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!regName.trim() || !regPhone.trim()) {
+      alert('Please provide your name and mobile number.');
+      return;
+    }
+
+    const newProfile: VolunteerProfile = {
+      id: `vol-reg-${Date.now()}`,
+      name: regName,
+      phone: regPhone,
+      region: regRegion,
+      aadhaarLast4: regAadhaarLast4 || '4421',
+      skills: selectedSkills,
+      points: 500, // Welcome bonus points!
+      tasksCompletedCount: 1,
+      registeredDate: new Date().toISOString().split('T')[0],
+      digitalIdQr: `GEO-BHARAT-VOL-${regAadhaarLast4 || '4421'}-VERIFIED`,
+      verificationBadge: 'DPDP_VERIFIED_GUARDIAN',
+    };
+
+    setCurrentUserProfile(newProfile);
+    setRegistrationSuccessToast(true);
+    sounds.playRewardChime();
+    try {
+      confetti({ particleCount: 70, spread: 80, origin: { y: 0.5 } });
+    } catch (err) {
+      // ignore
+    }
+
+    if (regRegion === 'adyar') {
+      sounds.speakTamil('அடையாறு சமூக பாதுகாப்பு தன்னார்வலராக வெற்றிகரமாக பதிவு செய்யப்பட்டீர்கள்! 500 வரவேற்பு புள்ளிகள் உங்கள் கணக்கில் சேர்க்கப்பட்டது.');
+    } else {
+      sounds.speakHindi('बिहार कोसी आपदा मित्र स्वयंसेवक के रूप में आपका पंजीकरण सफल हुआ! 500 स्वागत अंक प्रदान किए गए हैं।');
+    }
+
+    // Add user into leaderboard
+    setLeaderboard((prev) => [
+      ...prev,
+      {
+        rank: prev.length + 1,
+        id: newProfile.id,
+        name: newProfile.name,
+        nameRegional: regRegionalName || (regRegion === 'adyar' ? 'புதிய தன்னார்வலர்' : 'नया स्वयंसेवक'),
+        region: regRegion === 'adyar' ? 'Adyar, Chennai' : 'Supaul/Saharsa, Bihar',
+        tasksCompleted: 1,
+        pointsEarned: 500,
+        badge: '🌟 Registered Guardian',
+        rewardsClaimed: 'Welcome Guardian Kit (500 pts)',
+        isCurrentUser: true
+      }
+    ]);
+
+    setTimeout(() => {
+      setRegistrationSuccessToast(false);
+      setActiveSubTab('tasks');
+    }, 2800);
+  };
+
+  const handleAcceptTask = (task: VoluntaryTask) => {
+    if (!acceptedTaskIds.includes(task.id)) {
+      setAcceptedTaskIds((prev) => [...prev, task.id]);
+      setTasks((prev) =>
+        prev.map((t) =>
+          t.id === task.id ? { ...t, assignedVolunteersCount: t.assignedVolunteersCount + 1 } : t
+        )
+      );
+      sounds.playRewardChime();
+      if (task.region === 'adyar') {
+        sounds.speakTamil(`தன்னார்வ பணி ஏற்றுக்கொள்ளப்பட்டது: ${task.titleRegional}. உங்கள் ஜி.பி.எஸ் இடம் உறுதி செய்யப்பட்டது.`);
+      } else {
+        sounds.speakHindi(`स्वयंसेवी कार्य स्वीकृत: ${task.titleRegional}। आपका समर्पण सराहनीय है।`);
+      }
+    }
+  };
+
+  const handleCheckIn = (task: VoluntaryTask) => {
+    if (!checkedInTaskIds.includes(task.id)) {
+      setCheckedInTaskIds((prev) => [...prev, task.id]);
+      sounds.playScanBeep();
+      setToastMessage(`✓ On-site attendance checked in for: ${task.title} via GPS Geofence & QR!`);
+      setTimeout(() => setToastMessage(null), 3500);
+      if (task.region === 'adyar') {
+        sounds.speakTamil('தன்னார்வலர் சம்பவ இடத்திற்கு வந்தடைந்தார். ஜி.பி.எஸ் மற்றும் க்யூஆர் சரிபார்ப்பு முடிந்தது.');
+      } else {
+        sounds.speakHindi('साइट पर उपस्थिति दर्ज! जीपीएस व क्यूआर सत्यापन सफल।');
+      }
+    }
+  };
+
+  const handleCompleteTask = (task: VoluntaryTask) => {
+    if (!completedTaskIds.includes(task.id)) {
+      setCompletedTaskIds((prev) => [...prev, task.id]);
+      setTasks((prev) =>
+        prev.map((t) => (t.id === task.id ? { ...t, status: 'COMPLETED' } : t))
+      );
+
+      // Increment points on current profile
+      setCurrentUserProfile((prev) => ({
+        ...prev,
+        points: prev.points + task.rewardPoints,
+        tasksCompletedCount: prev.tasksCompletedCount + 1,
+      }));
+
+      // Update in leaderboard
+      setLeaderboard((prev) =>
+        prev.map((item) =>
+          item.isCurrentUser
+            ? {
+                ...item,
+                pointsEarned: item.pointsEarned + task.rewardPoints,
+                tasksCompleted: item.tasksCompleted + 1,
+              }
+            : item
+        )
+      );
+
+      sounds.playRewardChime();
+      try {
+        confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+      } catch (e) {
+        // ignore
+      }
+
+      if (onUpdateWallet) {
+        onUpdateWallet(task.stipendInr);
+      }
+
+      if (task.region === 'adyar') {
+        sounds.speakTamil(`பணி வெற்றிகரமாக முடிவடைந்தது! உங்கள் சேவையைப் பாராட்டுகிறோம். உதவித்தொகை ரூபாய் ${task.stipendInr} உங்கள் கணக்கில் சேர்க்கப்பட்டது.`);
+      } else {
+        sounds.speakHindi(`कार्य सफलतापूर्वक संपन्न! मानदेय ₹${task.stipendInr} आपके बटुए में जमा किया गया। जय जवान, जय किसान!`);
+      }
+
+      setToastMessage(`🎉 Mission Completed! Earned +${task.rewardPoints} Leaderboard Points & ₹${task.stipendInr} Green Stipend!`);
+      setTimeout(() => setToastMessage(null), 4000);
+    }
+  };
+
+  const filteredTasks = tasks.filter((t) => {
+    if (selectedRegionFilter !== 'all' && t.region !== selectedRegionFilter) return false;
+    if (selectedCategoryFilter !== 'all' && t.category !== selectedCategoryFilter) return false;
+    return true;
+  });
+
+  const filteredLeaderboard = leaderboard.filter((item) => {
+    if (leaderboardRegionFilter !== 'all' && item.region !== leaderboardRegionFilter) return false;
+    return true;
+  });
+
+  return (
+    <div className="space-y-6">
+      {/* Top Banner with Quick Sub-Navigation */}
+      <div className="border border-slate-800 bg-gradient-to-r from-[#031A12] via-[#05291C] to-[#031A12] p-5 sm:p-6 rounded-2xl relative overflow-hidden shadow-2xl">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-xs font-mono text-emerald-400 font-bold uppercase tracking-wider flex-wrap">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
+              <span>COMMUNITY GUARDIANS & VOLUNTARY TASK ACTION HUB</span>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-500 text-emerald-300 text-[10px]">
+                ADYAR (CHENNAI) + BIHAR (KOSI BELT)
+              </span>
+            </div>
+
+            <h1 className="text-2xl sm:text-3xl font-black text-white leading-tight">
+              Voluntary Tasks Hub — Relief, Cleanup & Farmer Support
+            </h1>
+
+            <p className="text-sm font-semibold text-emerald-200">
+              தன்னார்வலர் சமூக பாதுகாப்பு பணிகள் | आपदा मित्र व स्वयंसेवक सहायता मिशन
+            </p>
+
+            <p className="text-xs text-slate-300 max-w-3xl leading-relaxed">
+              Register as a local volunteer in <strong>Adyar (Chennai)</strong> or <strong>Bihar (Kosi Belt)</strong>. 
+              Take on high-impact emergency missions: <strong>Flood Kit Distribution</strong>, <strong>Plastic Cleanup</strong>, and <strong>Patta Verification Support</strong> for farmers. Earn points to climb the Leaderboard and unlock emergency smartwatches, green stipends, and state honors.
+            </p>
+          </div>
+
+          {/* User Live Points & Status Card */}
+          <div className="bg-slate-950/90 border border-emerald-500/50 p-4 rounded-2xl shrink-0 space-y-2 text-center shadow-lg min-w-[220px]">
+            <span className="text-[10px] font-mono text-emerald-400 font-bold block uppercase">
+              YOUR GUARDIAN POINTS
+            </span>
+            <div className="text-3xl font-black text-amber-300 font-mono flex items-center justify-center gap-1.5">
+              <Trophy className="w-6 h-6 text-amber-400" />
+              <span>{currentUserProfile.points.toLocaleString('en-IN')}</span>
+            </div>
+            <div className="text-[11px] text-emerald-300 font-mono">
+              ★ {currentUserProfile.tasksCompletedCount} Tasks Completed
+            </div>
+            <div className="pt-2 border-t border-slate-800 text-[10px] text-slate-400 flex items-center justify-center gap-1">
+              <ShieldCheck className="w-3 h-3 text-cyan-400" />
+              <span>DPDP-2023 Verified Identity</span>
+            </div>
+          </div>
+        </div>
+
+        {/* 3 Main View Tabs: Task List, Register, Leaderboard */}
+        <div className="mt-5 pt-4 border-t border-emerald-900/60 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center p-1 rounded-xl bg-slate-950/90 border border-slate-700">
+            <button
+              onClick={() => { setActiveSubTab('tasks'); sounds.playScanBeep(); }}
+              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
+                activeSubTab === 'tasks'
+                  ? 'bg-emerald-600 text-white shadow-md'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <Package className="w-4 h-4" />
+              <span>Active Task List ({tasks.length})</span>
+            </button>
+
+            <button
+              onClick={() => { setActiveSubTab('register'); sounds.playScanBeep(); }}
+              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
+                activeSubTab === 'register'
+                  ? 'bg-emerald-600 text-white shadow-md'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <UserCheck className="w-4 h-4" />
+              <span>Register as Volunteer</span>
+              <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+            </button>
+
+            <button
+              onClick={() => { setActiveSubTab('leaderboard'); sounds.playScanBeep(); }}
+              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
+                activeSubTab === 'leaderboard'
+                  ? 'bg-emerald-600 text-white shadow-md'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <Trophy className="w-4 h-4 text-amber-400" />
+              <span>Points Leaderboard & Rewards</span>
+            </button>
+          </div>
+
+          {onNavigateToWeather && (
+            <button
+              onClick={onNavigateToWeather}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-600/30 hover:bg-cyan-600/50 border border-cyan-500/50 text-cyan-200 text-xs font-mono font-bold transition-all"
+            >
+              <span>View 48-Hr Precipitation Forecast →</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Global Notification Toast */}
+      {toastMessage && (
+        <div className="p-3.5 rounded-xl bg-emerald-950/90 border border-emerald-500 text-emerald-200 text-xs font-mono flex items-center justify-between gap-3 shadow-lg animate-bounce">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>{toastMessage}</span>
+          </div>
+          <span className="px-2 py-0.5 rounded bg-emerald-900 text-[10px] font-bold">VERIFIED</span>
+        </div>
+      )}
+
+      {/* SUB-VIEW 1: ACTIVE TASKS LIST WITH REQUIRED SPECIFIC FEATURES */}
+      {activeSubTab === 'tasks' && (
+        <div className="space-y-5">
+          {/* Quick Filters for Region & Explicit Categories */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+            {/* Region Filter */}
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-mono text-slate-400 font-bold uppercase">REGION:</span>
+              <div className="flex items-center p-0.5 rounded-lg bg-slate-950 border border-slate-700 text-xs">
+                <button
+                  onClick={() => { setSelectedRegionFilter('all'); sounds.playScanBeep(); }}
+                  className={`px-3 py-1 rounded-md transition-all ${
+                    selectedRegionFilter === 'all' ? 'bg-emerald-600 text-white font-bold' : 'text-slate-400'
+                  }`}
+                >
+                  All ({tasks.length})
+                </button>
+                <button
+                  onClick={() => { setSelectedRegionFilter('adyar'); sounds.playScanBeep(); }}
+                  className={`px-3 py-1 rounded-md transition-all ${
+                    selectedRegionFilter === 'adyar' ? 'bg-blue-600 text-white font-bold' : 'text-slate-400'
+                  }`}
+                >
+                  Adyar, Chennai (4)
+                </button>
+                <button
+                  onClick={() => { setSelectedRegionFilter('kosi'); sounds.playScanBeep(); }}
+                  className={`px-3 py-1 rounded-md transition-all ${
+                    selectedRegionFilter === 'kosi' ? 'bg-rose-600 text-white font-bold' : 'text-slate-400'
+                  }`}
+                >
+                  Bihar Kosi Belt (4)
+                </button>
+              </div>
+            </div>
+
+            {/* Category Filter including explicit prompt requirements */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-mono text-slate-400 font-bold uppercase">CATEGORY:</span>
+              <div className="flex items-center gap-1.5 text-xs overflow-x-auto">
+                <button
+                  onClick={() => { setSelectedCategoryFilter('all'); sounds.playScanBeep(); }}
+                  className={`px-2.5 py-1 rounded-lg border transition-all ${
+                    selectedCategoryFilter === 'all'
+                      ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300 font-bold'
+                      : 'border-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  All Missions
+                </button>
+                <button
+                  onClick={() => { setSelectedCategoryFilter('FLOOD_KIT_DISTRIBUTION'); sounds.playScanBeep(); }}
+                  className={`px-2.5 py-1 rounded-lg border transition-all flex items-center gap-1 ${
+                    selectedCategoryFilter === 'FLOOD_KIT_DISTRIBUTION'
+                      ? 'bg-amber-500/20 border-amber-400 text-amber-300 font-bold'
+                      : 'border-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Package className="w-3 h-3 text-amber-400" />
+                  <span>Flood Kit Distribution</span>
+                </button>
+                <button
+                  onClick={() => { setSelectedCategoryFilter('PLASTIC_CLEANUP'); sounds.playScanBeep(); }}
+                  className={`px-2.5 py-1 rounded-lg border transition-all flex items-center gap-1 ${
+                    selectedCategoryFilter === 'PLASTIC_CLEANUP'
+                      ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 font-bold'
+                      : 'border-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Trash2 className="w-3 h-3 text-emerald-400" />
+                  <span>Plastic Cleanup</span>
+                </button>
+                <button
+                  onClick={() => { setSelectedCategoryFilter('PATTA_VERIFICATION'); sounds.playScanBeep(); }}
+                  className={`px-2.5 py-1 rounded-lg border transition-all flex items-center gap-1 ${
+                    selectedCategoryFilter === 'PATTA_VERIFICATION'
+                      ? 'bg-purple-500/20 border-purple-400 text-purple-300 font-bold'
+                      : 'border-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <FileText className="w-3 h-3 text-purple-400" />
+                  <span>Patta Verification Support</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Tasks Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {filteredTasks.map((task) => {
+              const isAccepted = acceptedTaskIds.includes(task.id);
+              const isCheckedIn = checkedInTaskIds.includes(task.id);
+              const isCompleted = completedTaskIds.includes(task.id);
+
+              return (
+                <div
+                  key={task.id}
+                  className={`border rounded-2xl p-5 space-y-4 transition-all relative overflow-hidden bg-slate-900/80 ${
+                    isCompleted
+                      ? 'border-emerald-500/50 bg-emerald-950/20'
+                      : isAccepted
+                      ? 'border-cyan-500/60 bg-cyan-950/10 shadow-lg shadow-cyan-950/40'
+                      : 'border-slate-800 hover:border-slate-700'
+                  }`}
+                >
+                  {/* Task Header: Category, Urgency & Region Badges */}
+                  <div className="flex items-start justify-between gap-2 border-b border-slate-800 pb-3">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
+                          task.region === 'adyar'
+                            ? 'bg-blue-950 text-blue-300 border border-blue-700'
+                            : 'bg-rose-950 text-rose-300 border border-rose-700'
+                        }`}>
+                          {task.region === 'adyar' ? '🌊 ADYAR (CHENNAI)' : '🔴 KOSI BELT (BIHAR)'}
+                        </span>
+
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
+                          task.urgency === 'IMMEDIATE'
+                            ? 'bg-rose-900/80 text-rose-200 border border-rose-500'
+                            : 'bg-amber-900/80 text-amber-200 border border-amber-500'
+                        }`}>
+                          {task.urgency} URGENCY
+                        </span>
+
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300 font-bold">
+                          {task.category === 'FLOOD_KIT_DISTRIBUTION' && '📦 FLOOD KIT DISTRIBUTION'}
+                          {task.category === 'PLASTIC_CLEANUP' && '♻️ PLASTIC CLEANUP'}
+                          {task.category === 'PATTA_VERIFICATION' && '📜 PATTA VERIFICATION'}
+                          {task.category === 'REINFORCEMENT' && '🛡️ SANDBAG REINFORCEMENT'}
+                          {task.category === 'PATROL' && '🚨 24x7 NIGHT VIGIL'}
+                        </span>
+                      </div>
+
+                      <h3 className="text-base font-bold text-white leading-snug pt-1">
+                        {task.title}
+                      </h3>
+                      <p className="text-xs text-emerald-400 font-tamil font-semibold">
+                        {task.titleRegional}
+                      </p>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <span className="text-xs font-bold text-amber-300 block font-mono">
+                        +{task.rewardPoints} PTS
+                      </span>
+                      <span className="text-[11px] text-emerald-400 font-mono">
+                        ₹{task.stipendInr} Stipend
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Task Description */}
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    {task.description}
+                  </p>
+
+                  {/* Location & GPS Info */}
+                  <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-xs font-mono space-y-1">
+                    <div className="flex items-center gap-1.5 text-slate-300">
+                      <MapPin className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                      <span className="truncate">{task.locationName}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-slate-400">
+                      <span>GPS: {task.gpsCoords.lat}°N, {task.gpsCoords.lng}°E</span>
+                      <span>Volunteers: <strong className="text-white">{task.assignedVolunteersCount} / {task.targetVolunteers}</strong></span>
+                    </div>
+                  </div>
+
+                  {/* Gear Checklist */}
+                  <div className="space-y-1.5">
+                    <span className="text-[10px] font-mono text-slate-400 font-bold uppercase block">
+                      REQUIRED FIELD EQUIPMENT:
+                    </span>
+                    <div className="flex flex-wrap gap-1.5 text-[11px]">
+                      {task.requiredGear.map((gear, gIdx) => (
+                        <span key={gIdx} className="px-2 py-0.5 rounded bg-slate-800/80 border border-slate-700 text-slate-300">
+                          • {gear}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Coordinator Contact */}
+                  <div className="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-slate-800/80">
+                    <span className="truncate">Coordinator: {task.coordinatorName}</span>
+                    <a
+                      href={`tel:${task.coordinatorPhone}`}
+                      className="text-cyan-400 hover:underline flex items-center gap-1 font-mono text-[11px]"
+                    >
+                      <PhoneCall className="w-3 h-3" />
+                      <span>{task.coordinatorPhone}</span>
+                    </a>
+                  </div>
+
+                  {/* Action Buttons for Volunteer Status Progression */}
+                  <div className="pt-2 flex items-center gap-2">
+                    {isCompleted ? (
+                      <div className="w-full py-2 rounded-xl bg-emerald-950/80 border border-emerald-500/60 text-emerald-300 text-xs font-mono font-bold flex items-center justify-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                        <span>MISSION COMPLETED · +{task.rewardPoints} PTS & ₹{task.stipendInr} CREDITED</span>
+                      </div>
+                    ) : !isAccepted ? (
+                      <button
+                        onClick={() => handleAcceptTask(task)}
+                        className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold font-mono transition-all flex items-center justify-center gap-2 shadow-md shadow-emerald-900/30"
+                      >
+                        <PlusCircle className="w-4 h-4" />
+                        <span>ACCEPT MISSION (SIGN UP AS GUARDIAN)</span>
+                      </button>
+                    ) : !isCheckedIn ? (
+                      <div className="w-full flex items-center gap-2">
+                        <button
+                          onClick={() => handleCheckIn(task)}
+                          className="flex-1 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold font-mono transition-all flex items-center justify-center gap-2 shadow-md shadow-cyan-900/30"
+                        >
+                          <QrCode className="w-4 h-4" />
+                          <span>CHECK-IN ON SITE (GPS & QR)</span>
+                        </button>
+                        <button
+                          onClick={() => handleCompleteTask(task)}
+                          className="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-mono"
+                        >
+                          Finish
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => handleCompleteTask(task)}
+                        className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-black font-mono transition-all flex items-center justify-center gap-2 shadow-lg shadow-amber-900/40"
+                      >
+                        <Check className="w-4 h-4" />
+                        <span>CONFIRM COMPLETED · CLAIM +{task.rewardPoints} PTS & ₹{task.stipendInr}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* SUB-VIEW 2: LOCAL RESIDENT VOLUNTEER REGISTRATION FORM */}
+      {activeSubTab === 'register' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Registration Form Panel */}
+          <div className="lg:col-span-2 border border-slate-800 bg-slate-900/90 rounded-2xl p-6 space-y-6">
+            <div className="border-b border-slate-800 pb-4">
+              <div className="flex items-center gap-2 text-xs font-mono text-cyan-400 font-bold uppercase">
+                <UserCheck className="w-4 h-4" />
+                <span>OFFICIAL VOLUNTEER ENROLLMENT · ADYAR & BIHAR AAPDA MITRA</span>
+              </div>
+              <h2 className="text-xl font-bold text-white mt-1">
+                Local Resident Volunteer Registration
+              </h2>
+              <p className="text-xs text-slate-400 mt-1">
+                Join 482+ verified community guardians. Registered volunteers receive training, safety gear, DPDP-compliant verification, and green allowance stipends.
+              </p>
+            </div>
+
+            {registrationSuccessToast && (
+              <div className="p-4 rounded-xl bg-emerald-950/90 border border-emerald-500 text-emerald-200 text-xs font-mono flex items-center gap-3">
+                <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                <span>
+                  ✓ <strong>REGISTRATION SUCCESSFUL!</strong> Your Volunteer ID Card is activated. +500 Welcome Points awarded! Redirecting to missions...
+                </span>
+              </div>
+            )}
+
+            <form onSubmit={handleRegisterVolunteer} className="space-y-4 text-xs font-mono">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Full Name */}
+                <div className="space-y-1.5">
+                  <label className="text-slate-300 font-bold">FULL NAME (ENGLISH) *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Murugesan K. / Rahul Verma"
+                    value={regName}
+                    onChange={(e) => setRegName(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+                  />
+                </div>
+
+                {/* Regional Name */}
+                <div className="space-y-1.5">
+                  <label className="text-slate-300 font-bold">REGIONAL SCRIPT NAME (TAMIL / HINDI)</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. த. முருகேசன் / राहुल वर्मा"
+                    value={regRegionalName}
+                    onChange={(e) => setRegRegionalName(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {/* Mobile Number */}
+                <div className="space-y-1.5">
+                  <label className="text-slate-300 font-bold">MOBILE / WHATSAPP *</label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="+91 98400 xxxxx"
+                    value={regPhone}
+                    onChange={(e) => setRegPhone(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+                  />
+                </div>
+
+                {/* Region Selector */}
+                <div className="space-y-1.5">
+                  <label className="text-slate-300 font-bold">REGION (LOCAL RESIDENCE) *</label>
+                  <select
+                    value={regRegion}
+                    onChange={(e) => setRegRegion(e.target.value as any)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-cyan-400"
+                  >
+                    <option value="adyar">Adyar Basin, Chennai (Tamil Nadu)</option>
+                    <option value="kosi">Kosi Belt, Supaul/Saharsa (Bihar)</option>
+                  </select>
+                </div>
+
+                {/* Aadhaar Last 4 */}
+                <div className="space-y-1.5">
+                  <label className="text-slate-300 font-bold">AADHAAR LAST 4 DIGITS *</label>
+                  <input
+                    type="text"
+                    maxLength={4}
+                    placeholder="XXXX (DPDP Hash)"
+                    value={regAadhaarLast4}
+                    onChange={(e) => setRegAadhaarLast4(e.target.value.replace(/\D/g, ''))}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 text-center tracking-widest font-bold"
+                  />
+                </div>
+              </div>
+
+              {/* Skills and Willingness Checklist */}
+              <div className="space-y-2 pt-2">
+                <label className="text-slate-300 font-bold block">
+                  AREAS OF ACTION & SKILLS (SELECT ALL THAT APPLY):
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {availableSkills.map((skill) => {
+                    const isChecked = selectedSkills.includes(skill);
+                    return (
+                      <button
+                        type="button"
+                        key={skill}
+                        onClick={() => handleToggleSkill(skill)}
+                        className={`p-2.5 rounded-xl border text-left flex items-center justify-between transition-all ${
+                          isChecked
+                            ? 'bg-emerald-950/60 border-emerald-500 text-emerald-200'
+                            : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                        }`}
+                      >
+                        <span className="text-xs font-semibold">{skill}</span>
+                        {isChecked ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                        ) : (
+                          <span className="w-4 h-4 rounded-full border border-slate-600 shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* DPDP Consent Checkbox */}
+              <div className="p-3 rounded-xl bg-black/60 border border-cyan-500/30 text-[11px] text-slate-300 space-y-1.5">
+                <div className="flex items-start gap-2">
+                  <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+                  <span>
+                    <strong>DPDP Act 2023 Statutory Consent:</strong> I voluntarily consent to share my emergency geolocation during active disaster operations and verify my credentials via DigiLocker. My full Aadhaar is never stored; only a cryptographic SHA-256 hash is retained.
+                  </span>
+                </div>
+              </div>
+
+              {/* Submit Button */}
+              <button
+                type="submit"
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white font-bold text-sm transition-all shadow-lg shadow-emerald-900/40 flex items-center justify-center gap-2"
+              >
+                <Award className="w-4 h-4" />
+                <span>COMPLETE VOLUNTEER REGISTRATION & CLAIM 500 PTS</span>
+              </button>
+            </form>
+          </div>
+
+          {/* Digital Volunteer ID Preview Card */}
+          <div className="space-y-4">
+            <div className="border border-cyan-500/50 bg-gradient-to-b from-[#061824] to-[#030A12] rounded-2xl p-5 shadow-2xl space-y-4 text-center relative overflow-hidden">
+              <div className="absolute top-0 right-0 bg-cyan-500 text-black text-[10px] font-mono font-bold px-3 py-1 rounded-bl-xl uppercase">
+                OFFICIAL GUARDIAN PASS
+              </div>
+
+              <div className="space-y-1 pt-2">
+                <span className="text-[10px] font-mono text-cyan-400 tracking-widest uppercase block">
+                  GEO BHARAT V5 DISASTER RESILIENCE
+                </span>
+                <h3 className="text-lg font-bold text-white">
+                  {currentUserProfile.name}
+                </h3>
+                <span className="text-xs font-mono text-emerald-400 block">
+                  {currentUserProfile.region === 'adyar' ? 'Zone 13 Adyar (Chennai)' : 'Kosi River Sector (Bihar)'}
+                </span>
+              </div>
+
+              {/* Simulated ID Card QR */}
+              <div className="p-3 bg-white rounded-xl inline-block shadow-lg mx-auto">
+                <div className="w-32 h-32 bg-slate-900 rounded-lg flex flex-col items-center justify-center text-cyan-400 p-2 text-center space-y-1">
+                  <QrCode className="w-16 h-16 text-cyan-300" />
+                  <span className="text-[9px] font-mono text-white leading-tight font-bold">
+                    VERIFIED GUARDIAN
+                  </span>
+                  <span className="text-[8px] font-mono text-slate-400">
+                    Aadhaar ***{currentUserProfile.aadhaarLast4}
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-1 text-xs font-mono text-slate-300">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-1">
+                  <span className="text-slate-500">Badge:</span>
+                  <span className="text-cyan-300 font-bold">DPDP Verified Aapda Mitra</span>
+                </div>
+                <div className="flex items-center justify-between border-b border-slate-800 pb-1">
+                  <span className="text-slate-500">Emergency Phone:</span>
+                  <span className="text-white">{currentUserProfile.phone}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500">Points Balance:</span>
+                  <span className="text-amber-400 font-bold">{currentUserProfile.points} PTS</span>
+                </div>
+              </div>
+
+              <div className="pt-2 text-[10px] text-slate-400 font-mono">
+                Scan this QR at any Relief Camp, Sluice Gate or Patta Desk for immediate clearance.
+              </div>
+            </div>
+
+            {/* Quick Benefits Highlight */}
+            <div className="border border-slate-800 bg-slate-900/60 rounded-xl p-4 text-xs space-y-2">
+              <span className="font-mono text-amber-400 font-bold block uppercase">
+                VOLUNTEER ENTITLEMENTS:
+              </span>
+              <ul className="space-y-1 text-slate-300 text-[11px]">
+                <li className="flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span>Free Smartwatch after 2,500 points (ATECC608A encrypted)</span>
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span>Direct daily stipend (₹400 - ₹800) paid via UPI</span>
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span>Free 20kg organic compost tokens for farming family</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SUB-VIEW 3: LEADERBOARD TO DISPLAY POINTS EARNED TOWARDS REWARDS */}
+      {activeSubTab === 'leaderboard' && (
+        <div className="space-y-6">
+          {/* Top Leaderboard Stats & Reward Progress */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* User Standing Card */}
+            <div className="border border-amber-500/50 bg-gradient-to-b from-[#211703] to-[#0D0901] rounded-2xl p-5 space-y-3 shadow-xl">
+              <div className="flex items-center justify-between text-xs font-mono text-amber-400 font-bold">
+                <span className="flex items-center gap-1.5">
+                  <Trophy className="w-4 h-4 text-amber-400" />
+                  <span>YOUR LEADERBOARD STANDING</span>
+                </span>
+                <span className="px-2 py-0.5 rounded bg-amber-950 border border-amber-700 text-amber-300">
+                  TOP 10%
+                </span>
+              </div>
+
+              <div className="flex items-baseline gap-3">
+                <span className="text-3xl font-black text-white font-mono">
+                  {currentUserProfile.points}
+                </span>
+                <span className="text-xs text-amber-300 font-mono">Points Earned</span>
+              </div>
+
+              <p className="text-xs text-slate-300">
+                You are only <strong>{Math.max(0, 2500 - currentUserProfile.points)} points</strong> away from unlocking the <strong>Free Geo Bharat IP68 Waterproof Smartwatch</strong>!
+              </p>
+
+              {/* Progress bar towards next major reward (2500 pts) */}
+              <div className="space-y-1">
+                <div className="flex justify-between text-[10px] font-mono text-slate-400">
+                  <span>Current: {currentUserProfile.points} pts</span>
+                  <span>Target: 2,500 pts (Free Watch)</span>
+                </div>
+                <div className="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div
+                    style={{ width: `${Math.min(100, (currentUserProfile.points / 2500) * 100)}%` }}
+                    className="h-full bg-gradient-to-r from-amber-500 to-yellow-300 rounded-full transition-all duration-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Total Community Impact Card */}
+            <div className="border border-slate-800 bg-slate-900/80 rounded-2xl p-5 space-y-3">
+              <div className="flex items-center justify-between text-xs font-mono text-cyan-400 font-bold">
+                <span className="flex items-center gap-1.5">
+                  <Users className="w-4 h-4 text-cyan-400" />
+                  <span>COLLECTIVE RESILIENCE</span>
+                </span>
+                <span className="text-slate-400">ADYAR + KOSI</span>
+              </div>
+
+              <div className="flex items-baseline gap-3">
+                <span className="text-3xl font-black text-white font-mono">
+                  28,450
+                </span>
+                <span className="text-xs text-cyan-300 font-mono">Total Community Pts</span>
+              </div>
+
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Volunteers have prevented 3.8 tons of plastic flood choke, distributed 2,400 flood relief food kits, and assisted 380 farmers with Patta land verification.
+              </p>
+            </div>
+
+            {/* Next Reward Tier Preview */}
+            <div className="border border-slate-800 bg-slate-900/80 rounded-2xl p-5 space-y-3">
+              <div className="flex items-center justify-between text-xs font-mono text-emerald-400 font-bold">
+                <span className="flex items-center gap-1.5">
+                  <Gift className="w-4 h-4 text-emerald-400" />
+                  <span>NEXT UNLOCKABLE REWARD</span>
+                </span>
+                <span className="text-amber-400 font-bold">TIER 3</span>
+              </div>
+
+              <div className="flex items-center gap-3 pt-1">
+                <span className="text-3xl p-2 rounded-xl bg-slate-950 border border-slate-800">
+                  ⌚
+                </span>
+                <div>
+                  <h4 className="text-sm font-bold text-white">Geo Bharat IP68 Watch</h4>
+                  <span className="text-xs text-emerald-300 font-mono font-bold">2,500 Points Required</span>
+                </div>
+              </div>
+
+              <p className="text-[11px] text-slate-400">
+                Equipped with hardware SOS 3s hold, 5-second acoustic countdown, and offline SMS alert to 108 ambulance.
+              </p>
+            </div>
+          </div>
+
+          {/* Reward Tiers Unlocking Ladder */}
+          <div className="border border-slate-800 bg-slate-900/60 rounded-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2 text-xs font-mono text-amber-400 font-bold uppercase">
+                <Gift className="w-4 h-4" />
+                <span>POINTS REWARD REDEMPTION TIERS</span>
+              </div>
+              <span className="text-xs font-mono text-slate-400">Automatic Milestone Unlocking</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {[
+                { pts: 500, title: 'Guardian Vest & First Aid', icon: '🦺', unlocked: currentUserProfile.points >= 500 },
+                { pts: 1200, title: 'Solar Searchlight & Powerbank', icon: '🔦', unlocked: currentUserProfile.points >= 1200 },
+                { pts: 2500, title: 'Free Geo Bharat IP68 Watch', icon: '⌚', unlocked: currentUserProfile.points >= 2500 },
+                { pts: 4000, title: '₹2,500 Cash + 50kg Compost', icon: '💰', unlocked: currentUserProfile.points >= 4000 },
+                { pts: 6000, title: 'State Disaster Civil Medal', icon: '🏅', unlocked: currentUserProfile.points >= 6000 },
+              ].map((tier, tIdx) => (
+                <div
+                  key={tIdx}
+                  className={`p-3 rounded-xl border space-y-2 text-center transition-all ${
+                    tier.unlocked
+                      ? 'bg-emerald-950/40 border-emerald-500/60 text-emerald-200'
+                      : 'bg-slate-950/80 border-slate-800 text-slate-400'
+                  }`}
+                >
+                  <span className="text-2xl block">{tier.icon}</span>
+                  <div className="font-bold text-xs text-white leading-tight">{tier.title}</div>
+                  <div className="text-[10px] font-mono font-bold text-amber-400">{tier.pts} PTS</div>
+                  <div className="pt-1">
+                    {tier.unlocked ? (
+                      <span className="px-2 py-0.5 rounded bg-emerald-900 text-emerald-300 text-[10px] font-mono font-bold">
+                        ✓ UNLOCKED
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px] font-mono">
+                        LOCKED
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Regional Leaderboard Table */}
+          <div className="border border-slate-800 bg-slate-900/90 rounded-2xl p-5 sm:p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+              <div>
+                <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                  <Trophy className="w-5 h-5 text-amber-400" />
+                  <span>Top Volunteer Guardians Leaderboard</span>
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Ranking local heroes by emergency missions accomplished and disaster relief points earned.
+                </p>
+              </div>
+
+              {/* Leaderboard Region Filter */}
+              <div className="flex items-center gap-2 text-xs font-mono">
+                <span className="text-slate-400">FILTER REGION:</span>
+                <select
+                  value={leaderboardRegionFilter}
+                  onChange={(e) => setLeaderboardRegionFilter(e.target.value as any)}
+                  className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-cyan-400 text-xs"
+                >
+                  <option value="all">All Regions</option>
+                  <option value="Adyar, Chennai">Adyar, Chennai</option>
+                  <option value="Supaul/Saharsa, Bihar">Supaul/Saharsa, Bihar</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Table of Leaders */}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs font-mono">
+                <thead>
+                  <tr className="border-b border-slate-800 text-slate-400 text-[11px] uppercase">
+                    <th className="py-2.5 px-3">Rank</th>
+                    <th className="py-2.5 px-3">Volunteer Guardian</th>
+                    <th className="py-2.5 px-3">Region</th>
+                    <th className="py-2.5 px-3 text-center">Tasks Done</th>
+                    <th className="py-2.5 px-3 text-right">Points Earned</th>
+                    <th className="py-2.5 px-3">Badge & Honor</th>
+                    <th className="py-2.5 px-3">Rewards Claimed</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60">
+                  {filteredLeaderboard.map((leader) => {
+                    const isUser = leader.isCurrentUser;
+                    return (
+                      <tr
+                        key={leader.id}
+                        className={`transition-colors ${
+                          isUser
+                            ? 'bg-amber-500/10 font-bold border-l-4 border-amber-400 text-white'
+                            : 'hover:bg-slate-800/40 text-slate-300'
+                        }`}
+                      >
+                        <td className="py-3 px-3">
+                          {leader.rank === 1 ? (
+                            <span className="p-1 px-2 rounded-full bg-amber-500 text-black font-black">#1</span>
+                          ) : leader.rank === 2 ? (
+                            <span className="p-1 px-2 rounded-full bg-slate-300 text-black font-black">#2</span>
+                          ) : leader.rank === 3 ? (
+                            <span className="p-1 px-2 rounded-full bg-amber-800 text-white font-black">#3</span>
+                          ) : (
+                            <span className="text-slate-400 font-bold">#{leader.rank}</span>
+                          )}
+                        </td>
+
+                        <td className="py-3 px-3">
+                          <div>
+                            <span className="font-bold text-white text-sm">
+                              {leader.name} {isUser && '(You)'}
+                            </span>
+                            <span className="block text-[11px] text-slate-400 font-tamil">
+                              {leader.nameRegional}
+                            </span>
+                          </div>
+                        </td>
+
+                        <td className="py-3 px-3 text-slate-300">
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                            leader.region.includes('Adyar')
+                              ? 'bg-blue-950 text-blue-300 border border-blue-800'
+                              : 'bg-rose-950 text-rose-300 border border-rose-800'
+                          }`}>
+                            {leader.region}
+                          </span>
+                        </td>
+
+                        <td className="py-3 px-3 text-center text-white font-bold">
+                          {leader.tasksCompleted} missions
+                        </td>
+
+                        <td className="py-3 px-3 text-right">
+                          <span className="font-black text-amber-300 text-sm">
+                            {leader.pointsEarned.toLocaleString('en-IN')}
+                          </span>
+                          <span className="text-[10px] text-slate-400 block">pts</span>
+                        </td>
+
+                        <td className="py-3 px-3">
+                          <span className="text-xs text-cyan-300 font-bold flex items-center gap-1">
+                            {leader.badge}
+                          </span>
+                        </td>
+
+                        <td className="py-3 px-3 text-slate-400 text-[11px]">
+                          {leader.rewardsClaimed}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Statutory Footer Citation */}
+      <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>
+            <strong>Volunteer Honor & DPDP Transparency:</strong> All tasks and points are verifiable on the public ledger. Points convert directly to free hardware, farmer compost, and municipal recognition without deductions.
+          </span>
+        </div>
+        <span className="text-[11px] font-mono text-emerald-400 shrink-0">
+          Aapda Mitra · TN SDRF & Bihar Disaster Management Authority
+        </span>
+      </div>
+    </div>
+  );
+};
